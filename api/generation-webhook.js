@@ -192,7 +192,19 @@ export default async function handler(req, res) {
 
     // ---- Failure path: refund and record the error ----
     if (status !== "OK") {
-      await failGeneration(gen, falErrorText(error) || falErrorText(payload) || "Generation failed");
+      const text = falErrorText(error) || falErrorText(payload) || "Generation failed";
+      /* When all fal hands us is a transport code, the reason is somewhere in
+         the raw delivery and nowhere else, and falErrorText has already looked
+         everywhere it could. Log it once so the next one of these is
+         diagnosable rather than a mystery. URLs are stripped because signed
+         reference links carry credentials in the query string. */
+      if (/^(unexpected status code|request failed)\b/i.test(text)) {
+        console.error(
+          "[fal-failure-raw]", gen.id, gen.model,
+          JSON.stringify({ error, payload }).replace(/https?:\/\/[^"\s]+/g, "[url]").slice(0, 4000),
+        );
+      }
+      await failGeneration(gen, text);
       return res.status(200).json({ refunded: true });
     }
 

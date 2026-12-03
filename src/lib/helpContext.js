@@ -2,6 +2,7 @@ import { JOBS, ACCESS_LABEL } from "./toolCatalog.js";
 import { FAQS } from "./faqContent.js";
 import { CREDIT_PACKS, priceLabel } from "./creditPacks.js";
 import { GEN_MODELS } from "./genModels.js";
+import { humanFailure } from "./genErrors.js";
 
 /*
   helpContext — RevaultAI
@@ -86,7 +87,7 @@ export function personalFacts({ credits = null, takes = [], packs = 0, sets = 0 
   for (const take of takes) {
     const age = Math.round((Date.now() - new Date(take.created_at).getTime()) / 60000);
     const when = age < 90 ? `${age} minutes ago` : `${Math.round(age / 60)} hours ago`;
-    const why = take.error_message ? ` Reason given: ${take.error_message}` : "";
+    const why = take.error_message ? ` Reason given: ${humanFailure(take.error_message)}` : "";
     lines.push(`  - ${take.model}, ${take.status}, started ${when}, ${take.credits_spent} credits.${why}`);
   }
   return lines.join("\n");

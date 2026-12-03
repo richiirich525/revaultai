@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase.js";
+import { humanFailure } from "./lib/genErrors.js";
 import { buildScriptFromDialogue, costOf, plainPresets } from "./lib/voiceModels.js";
 
 /*
@@ -297,7 +298,7 @@ export default function RecordingStudioPage({ user, activeProject, notify, onSig
                       : t.status === "failed" ? "Failed — credits refunded" : "Reading…"}
                   </span>
                 </div>
-                {t.status === "failed" && t.error_message && <div className="rec-err">{t.error_message}</div>}
+                {t.status === "failed" && t.error_message && <div className="rec-err">{humanFailure(t.error_message)}</div>}
                 {t.status === "complete" && urls[t.id] && (
                   <audio className="rec-audio" controls preload="none" src={urls[t.id]} />
                 )}

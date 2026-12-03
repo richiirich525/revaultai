@@ -65,11 +65,23 @@ ok("every FAQ is included", FAQS.every((f) => facts.includes(f.q)));
   ok("and what it cost", one.includes("60 credits"));
   ok("and how long ago, in minutes while it is recent", /25 minutes ago/.test(one), one);
 
+  /* A failure has to reach the assistant as the reader will hear it. fal's
+     async webhook can deliver nothing but a transport code, and the assistant
+     repeating "Unexpected status code: 422" at somebody is the same failure as
+     printing it on the page. Two properties, not one: the code must not get
+     through, and a reason fal DID give must not be swallowed by the filter. */
   const failed = personalFacts({
     takes: [{ model: "minimax-h3-480", status: "failed", credits_spent: 5, error_message: "Unexpected status code: 422",
               created_at: new Date().toISOString() }],
   });
-  ok("a failure carries the reason the generator gave", failed.includes("Unexpected status code: 422"));
+  ok("a bare transport code never reaches the assistant", !/status code/i.test(failed), failed);
+  ok("it is replaced with something a reader can act on", /did not say why/i.test(failed), failed);
+
+  const refused = personalFacts({
+    takes: [{ model: "minimax-h3-480", status: "failed", credits_spent: 5, error_message: "prompt: field required",
+              created_at: new Date().toISOString() }],
+  });
+  ok("a real reason still reaches it verbatim", refused.includes("prompt: field required"), refused);
 }
 
 /* ---- the rules it has to answer under ----------------------------------- */

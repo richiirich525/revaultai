@@ -7,6 +7,7 @@ import TakeDebugger from "./TakeDebugger.jsx";
 import VaultRefPicker from "./VaultRefPicker.jsx";
 import { refsToSend } from "./VaultRefPicker.jsx";
 import { track } from "./lib/analytics.js";
+import { humanFailure } from "./lib/genErrors.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
 import { GEN_MODELS } from "./lib/genModels.js";
@@ -939,7 +940,7 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
                     )}
                   </>
                 ) : g.status === "failed" ? (
-                  <div className="gen-item-status gen-failed">Failed — credits refunded{g.error_message ? ": " + g.error_message : ""}</div>
+                  <div className="gen-item-status gen-failed">Failed, credits refunded. {humanFailure(g.error_message)}</div>
                 ) : (
                   <div className="gen-item-status">Generating... this can take a few minutes.</div>
                 )}
