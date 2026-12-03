@@ -6,6 +6,93 @@ import { PARTNERS, AFFILIATE_NOTE } from "../lib/partners.js";
 
 export const POSTS = [
   {
+    slug: "how-to-make-an-episodic-ai-series",
+    title: "Make a Series, Not a Short",
+    seoTitle: "How to Make an Episodic AI Series: Consistency, Structure and Release",
+    description: "AI video is better suited to episodes than to one-off shorts, and far fewer people are making them. What to lock before episode one, how long an episode should be, and what it costs.",
+    date: "2026-12-02",
+    author: "Richard Garland",
+    category: "Guides",
+    readingTime: "6 min",
+    faq: [
+      ["How long should an AI series episode be?", "Shorter than you think. Three to six minutes is the range that works, because an episode in that range is forty to sixty shots, which one person can actually finish in a week. The constraint is not ambition, it is that every shot has to be generated, chosen, and cut, and a twenty-minute episode is four times the work of a five-minute one with less than four times the payoff."],
+      ["What is the hardest part of making a series with AI?", "Consistency across episodes rather than within them. Inside a single scene you can regenerate a shot until it matches the one before it. Three weeks later you will not remember which model you used, which reference image, which aspect ratio, or how you described the room. Write those down before episode one and the problem mostly disappears."],
+      ["Should I switch models between episodes?", "No, unless you are willing for the look to change. Model choice affects the look of a series more than any prompt you write, because each model has its own way with skin, motion and light. Pick one for the series and stay on it, and if you must change, change between seasons rather than between episodes."],
+      ["How much does an episode cost to generate?", "As a rough shape, a four-minute episode is around forty-five shots of five seconds, which is 225 seconds of finished footage. At two credits a second that is 450 credits, and in practice you will generate roughly half as much again in versions you do not use, so budget closer to 700. On RevaultAI's Studio pack pricing that is about $45 an episode."],
+    ],
+    content: `
+<p>Almost everyone making AI films is making one-off shorts. A three-minute piece, posted once, watched once, and then the next one, unrelated to the last. It is the obvious thing to do and I think it is usually the wrong one.</p>
+
+<p>The medium is better suited to episodes than it is to standalone shorts, and far fewer people are making them. That combination does not come along often.</p>
+
+<h2>Why episodes suit this medium specifically</h2>
+
+<p><strong>The unit of work matches.</strong> Generation produces short shots. A four-minute episode is somewhere around forty-five of them, which is a week of evenings. A ninety-minute film is more than a thousand, which is not a project, it is a career. Episodic structure is the only shape that lets one person finish something and then finish something else.</p>
+
+<p><strong>It hides what AI is bad at.</strong> Long takes expose every artifact the model produces, and sustained performance is where generated acting falls apart. Episodic television has always cut faster than film, so writing for episodes pushes you toward exactly the rhythm that flatters the tools.</p>
+
+<p><strong>It turns viewers into an audience.</strong> A one-off short gets watched and forgotten, however good it is. The second episode is the moment somebody stops being a person who saw your film and becomes a person waiting for the next one. Nothing else you can do produces that, and it costs nothing but continuing.</p>
+
+<p><strong>You visibly get better.</strong> Episode four will be better than episode one. With a one-off, nobody sees that. With a series, the improvement is part of what people are watching, and audiences are unusually forgiving of a rough start when they can see the climb.</p>
+
+<h2>Lock these before episode one</h2>
+
+<p>The hard part of a series is not consistency within an episode. It is consistency across three weeks, when you have forgotten what you did.</p>
+
+<p>Inside one scene you can regenerate a shot until it matches the one before it, because the one before it is on your screen. Between episode two and episode five, you are reconstructing decisions from memory, and you will reconstruct them wrong.</p>
+
+<p>So write down five things before you generate anything:</p>
+
+<p><strong>The cast.</strong> Reference images, saved, named, reused. Not a description you retype. "A woman in her forties with dark hair" produces a different woman every time you type it, and the audience will notice before you do.</p>
+
+<p><strong>The locations.</strong> The same, and they matter more than people expect. A recurring set is the cheapest continuity you have, and it is also the cheapest production value: a room the audience recognizes does half the work of establishing where they are.</p>
+
+<p><strong>The model.</strong> Pick one and stay on it. Model choice shapes the look of a series more than any prompt you write, because each one has its own way with skin, motion and light. Changing model between episodes reads as a different show.</p>
+
+<p><strong>The frame.</strong> Aspect ratio and grade, decided once. 16:9 or 2.39, warm or cool, and then never think about it again.</p>
+
+<p><strong>The title card.</strong> Same type, same timing, every episode. It is twenty minutes of work that makes eight episodes feel like one thing.</p>
+
+<p>Put all five on one page. Not for posterity, and not because it is artistic. Because in three weeks you will need to reproduce episode one's look without guessing, and a page of notes is the difference between doing that in five minutes and spending an evening on it.</p>
+
+<h2>What an episode should look like</h2>
+
+<p>Keep it short. Three to six minutes. Shorter than feels right, especially at the start.</p>
+
+<p>Open cold, twenty to forty seconds, on a question rather than an establishing shot. Then three or four beats. Then end on a hook rather than a resolution.</p>
+
+<p>That last one is the whole game and people skip it constantly. The hook is the only reason anybody comes back, it costs nothing to generate, and a resolved ending actively tells the audience they are finished with you.</p>
+
+<h2>Shoot the series, not the episode</h2>
+
+<p>This is the discipline that separates a series from a run of related shorts, and it is borrowed directly from television.</p>
+
+<p>Generate recurring elements in batches rather than episode by episode. All your establishing shots of the main location in one session. Your lead's three standard framings, wide, medium and close, in one session. They will match each other far better than versions made three weeks apart, and you will spend fewer credits getting there, because you are iterating on one setup instead of rediscovering it four times.</p>
+
+<h2>Release</h2>
+
+<p>A fixed cadence beats bursts of quality. Weekly is ideal, every two weeks is sustainable, and sustainable is what matters, because the series that stops after episode three teaches your audience not to invest in the next one.</p>
+
+<p>Publish the first two episodes together. One episode is a short film. Two is a series, and the second one is what proves to a stranger that you intend to keep going.</p>
+
+<h2>What it costs</h2>
+
+<p>Rough shape, so you can plan rather than find out. A four-minute episode is around forty-five shots of five seconds, which is 225 seconds of finished footage. At two credits a second that is 450 credits.</p>
+
+<p>Then add the versions you throw away. In practice you will generate about half as much again as you keep, more on the shots that carry the scene and less on cutaways. Call it 700 credits an episode, which on Studio pack pricing is about $45.</p>
+
+<p>Budget two or three attempts on any shot the scene depends on, and one attempt on anything that is there for rhythm. Spending your whole balance perfecting a cutaway is the most common way to run out before the ending.</p>
+
+<h2>The part nobody is competing for</h2>
+
+<p>There is already an episodic drama running in the RevaultAI gallery, Hollow Springs, six episodes deep. It is the only thing on the site that gives anyone a reason to come back next week, and that is not a coincidence of quality. It is what the form does.</p>
+
+<p>Making a series is more work than making a short, but it is not more work per episode, and it is the only structure where the work compounds. Every episode makes the next one cheaper, because the cast exists, the locations exist, and the look is already decided.</p>
+
+<p>Start with two episodes. If nobody watches them, you have lost a fortnight and learned how to make your shorts better. If somebody does, you have the one thing a short film can never give you, which is a second chance at the same audience.</p>
+`,
+  },
+  {
     slug: "how-to-score-an-ai-short-film",
     title: "How to Score an AI Short Film",
     seoTitle: "How to Score an AI Short Film: Music, Temp Tracks and Sound",
