@@ -99,10 +99,32 @@ for (const id of endpoints) {
 let previous = {};
 try { previous = JSON.parse(fs.readFileSync(OUT, "utf8")).endpoints ?? {}; } catch { /* first run */ }
 
-const merged = { ...previous, ...out };
+const today = new Date().toISOString().slice(0, 10);
+const previousTop = (() => {
+  try { return JSON.parse(fs.readFileSync(OUT, "utf8")).fetched ?? null; } catch { return null; }
+})();
+
+/* The date has to be per endpoint, not per run. A run where nothing could be
+   reached used to stamp today onto entries that were weeks old, so the one
+   signal that says "this check is reading stale schemas" was the first thing
+   a failed run destroyed. An endpoint carries the day IT was read; anything
+   kept from before carries whatever it carried, falling back to the old
+   top-level date for a manifest written before this field existed. */
+const merged = {};
+for (const [id, schema] of Object.entries({ ...previous, ...out })) {
+  merged[id] = Object.prototype.hasOwnProperty.call(out, id)
+    ? { ...schema, fetched: today }
+    : { ...schema, fetched: schema.fetched ?? previousTop ?? "unknown" };
+}
+
+/* The top-level date is the OLDEST entry, never the newest. A manifest must
+   not claim to be fresher than its stalest schema. */
+const dates = Object.values(merged).map((e) => e.fetched).filter((d) => d && d !== "unknown");
+const oldest = dates.length === Object.keys(merged).length ? dates.sort()[0] : "unknown";
+
 fs.writeFileSync(
   OUT,
-  JSON.stringify({ fetched: new Date().toISOString().slice(0, 10), endpoints: merged }, null, 2) + "\n",
+  JSON.stringify({ fetched: oldest, lastAttempt: today, endpoints: merged }, null, 2) + "\n",
 );
 
 console.log(`\nwrote ${Object.keys(merged).length} endpoints to src/lib/falSchemas.json`);

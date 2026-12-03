@@ -135,7 +135,17 @@ if (problems.length) {
   process.exit(1);
 }
 
-let line = `check-payload: ${routesChecked} model routes send only fields fal accepts, and every required field is covered (schemas fetched ${manifest.fetched ?? "unknown"}).`;
+/* How old the WEAKEST schema is. The check is only ever as good as the
+   manifest it reads, so the age is part of the result, not a footnote. */
+const stamped = manifest.fetched ?? "unknown";
+const ageDays = stamped === "unknown"
+  ? null
+  : Math.floor((Date.now() - Date.parse(stamped + "T00:00:00Z")) / 86400000);
+
+let line = `check-payload: ${routesChecked} model routes send only fields fal accepts, and every required field is covered (oldest schema ${stamped}${ageDays === null ? "" : `, ${ageDays} days old`}).`;
+if (ageDays !== null && ageDays > 21) {
+  line += `\n  NOTE: these schemas are ${ageDays} days old. This check can only catch a mismatch fal had when they were read. Run \`npm run fal:schemas\` from a network that can reach fal.`;
+}
 if (unchecked.length) {
   line += `\n  no recorded schema, so NOT checked: ${unchecked.join("; ")} — run \`npm run fal:schemas\`.`;
 }
