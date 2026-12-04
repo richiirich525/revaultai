@@ -1099,10 +1099,41 @@ try {
       renderPagesRoute("explore", PAGES.explore, `<h2>Every film in the gallery</h2><ul>${list}</ul>`);
     }
 
-    const linkedCreators = (profileRows ?? []).filter((p) => p.username);
+    /*
+      The homepage linked to no film at all. It is the page with whatever
+      authority this domain has, and it was passing none of it to the work:
+      every film was reachable only through /explore, one hop further out,
+      and all 66 of them sat in Search Console as "Discovered, currently not
+      indexed" — found, and judged not worth fetching.
+
+      The newest twelve rather than all of them. Linking sixty-six from the
+      front page spreads the same authority thinner and reads as a dump; a
+      short, moving list is what a front page is for, and /explore still
+      carries the complete set.
+    */
+    if (linkedFilms.length && PAGES.home) {
+      const latest = linkedFilms
+        .slice(0, 12)
+        .map((c) => {
+          const who = nameById[c.user_id];
+          return `<li><a href="/film/${esc(c.id)}">${esc(String(c.title || "Untitled"))}</a>${who ? ` &mdash; ${esc(who)}` : ""}</li>`;
+        })
+        .join("");
+      renderPagesRoute("home", PAGES.home, `<h2>Latest films</h2><ul>${latest}</ul>`);
+    }
+
+    const counts = {};
+    for (const c of creations ?? []) counts[c.user_id] = (counts[c.user_id] ?? 0) + 1;
+    /*
+      Only creators who have published something. This page was pointing a
+      crawler at 153 profiles when about eleven of them had a film on them,
+      which spends the crawl budget the films need on pages that are a
+      username and a handle. The sitemap and the profile's own robots tag
+      agree with this now; all three used to disagree, and the one that was
+      wrong was the one doing the linking.
+    */
+    const linkedCreators = (profileRows ?? []).filter((p) => p.username && counts[p.id]);
     if (linkedCreators.length && PAGES.creators) {
-      const counts = {};
-      for (const c of creations ?? []) counts[c.user_id] = (counts[c.user_id] ?? 0) + 1;
       const list = linkedCreators
         .map((p) => {
           const label = p.display_name || p.username;
