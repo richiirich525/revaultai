@@ -6,6 +6,105 @@ import { PARTNERS, AFFILIATE_NOTE } from "../lib/partners.js";
 
 export const POSTS = [
   {
+    slug: "why-ai-films-get-rejected",
+    title: "Why AI Films Get Rejected",
+    seoTitle: "Why AI Films Get Rejected on RevaultAI, and How to Fix a Near Miss",
+    description: "A person reviews every film submitted to RevaultAI, and a rejection now comes with the reason. The common near misses, the ones that are not fixable, and how to come back with a stronger cut.",
+    date: "2026-12-04",
+    author: "Richard Garland",
+    category: "Guides",
+    readingTime: "7 min",
+    faq: [
+      ["Does RevaultAI tell you why a film was rejected?", "Yes. A person reviews every submission, and a rejection is sent with the reason written out. It arrives by email and also sits on your own profile beside the film, so you can still find it weeks later. Submissions are reviewed within 48 hours."],
+      ["What is the most common reason an AI film gets rejected?", "Technical ones, and they are the easiest to fix. Video under 1080p, a visible watermark or platform border, a slideshow of static images with no motion, or a black frame or title card at the very start, which becomes the thumbnail. After those, a production note that is one line or missing."],
+      ["Can you resubmit a film that was rejected?", "Usually yes. Most rejections are near misses: the resolution, the first frame, the production note, an unclear right. Fix the thing named in the reason, say what changed in the note, and send it again. A rejection for stolen material, a real person without consent, hate speech, illegal content or political misinformation is not a near miss and a recut will not change it."],
+      ["What has to be in a production note?", "How the work was made. For a single generation that is usually the prompt itself. For a multi-shot film, a workflow description, your model choices, or the key creative decisions. There is no word count. The bar is whether another filmmaker could learn something from it."],
+    ],
+    content: `
+<p>Most places you can post an AI film never tell you no. You upload, a recommendation system decides, and if nobody watches, you never find out why. RevaultAI works the other way. A person watches every submission before it goes live, and when a film is turned down, the rejection is sent with the reason written out.</p>
+
+<p>That reason is the useful part. It means a rejection is usually a note rather than a verdict. This is what the reviewer is actually looking at, which problems are worth fixing, and which ones mean the film is not coming back.</p>
+
+<p>All of it comes from <a href="/guidelines">the submission guidelines</a>. There is no second rubric behind them.</p>
+
+<h2>The five things a reviewer checks</h2>
+
+<p>The guidelines name five requirements, and they are checked in roughly this order because the first ones take seconds.</p>
+
+<p><strong>A clear title.</strong> It should describe the work. "Untitled" and "Test" are the two that get noticed, and they are noticed badly, because a title that says nothing suggests a file rather than a film.</p>
+
+<p><strong>Video quality.</strong> Minimum 1080p. No watermarks, no platform logos, no TikTok borders. No slideshows of static images: it has to move.</p>
+
+<p><strong>A cinematic first frame.</strong> This one catches good filmmakers constantly. The thumbnail is generated from frame zero, so a black frame or a title card at the start becomes the image representing your film everywhere on the site. Open on a picture.</p>
+
+<p><strong>A meaningful production note.</strong> How the work was made, which is covered on its own below.</p>
+
+<p><strong>Original work.</strong> You must own or have rights to everything in it.</p>
+
+<p>Notice what is not on that list: flawless. Experimental AI cinema is an accepted category in its own right, alongside films, animations, music visuals and narrative work. The question is not whether the film is perfect. It is closer to whether it is yours, whether it is a film rather than a reel of test generations, and whether we know how it was made.</p>
+
+<h2>Hard no, or near miss</h2>
+
+<p>The guidelines list what is not allowed. It helps to sort that list into two piles, because they need completely different responses.</p>
+
+<p><strong>Not fixable with a better edit:</strong> stolen or plagiarized content, content depicting real people without consent, hate speech or discriminatory content, illegal content of any kind, and political content or misinformation.</p>
+
+<p>If a film lands here, the answer is not a recut. A short built around a famous franchise character, a recognizable actor's face, or a track you did not make or license will not get through by trimming it. Replace the borrowed element entirely, or make something else.</p>
+
+<p><strong>Worth fixing, and most rejections are these:</strong></p>
+
+<p><strong>Spam or duplicate submissions.</strong> The same film twice, or a near-identical version of something already sent. If you have made a genuinely new cut, say what changed in the production note so it does not read as a repeat.</p>
+
+<p><strong>Low-effort uploads with vague or missing prompts.</strong> Usually the work is fine and the packaging is the problem: one test shot with no context, or a note that reads like promotion rather than an account of how it was made.</p>
+
+<p><strong>Anything technical.</strong> Resolution, a watermark, a border, a black first frame. Ten minutes in an editor.</p>
+
+<p><strong>Rights that are not clear.</strong> Not stolen, just unresolved. Music you are unsure about, a reference image you did not make. Clear it up or swap it out.</p>
+
+<h2>The production note that gets skipped</h2>
+
+<p>Every submission needs a note describing how the work was made, and it is part of the submission rather than an extra.</p>
+
+<p>Filmmakers skip it or write one line for two reasons. They think it has to be the exact prompt and they would rather not publish their prompts. Or they assume nobody reads it.</p>
+
+<p>Neither holds. For a single generation the prompt usually is the note. For a multi-shot film it is not: a workflow description, your model choices, or the key creative decisions is exactly what is wanted. There is no word count. The bar the guidelines set is whether another filmmaker could learn something from it.</p>
+
+<p>A good note answers a few plain questions:</p>
+
+<p>What were you trying to make, in a sentence. How did you plan it, whether that was a script, a shot list or blocking. How did you get the shots, which tools, and what did you have to fight. What happened in the edit and the sound. And what in the film did you make yourself, versus what came from elsewhere with permission.</p>
+
+<p>That last one quietly answers the rights question before anyone has to ask it.</p>
+
+<h2>AI-generated is not outside copyright</h2>
+
+<p>A model generating the pixels does not make the result free of anyone else's rights. If a prompt reproduces a protected character, if a voice sounds like a specific person, if a score is a recognizable track, the fact that a model was involved does not change whose work it is.</p>
+
+<p>The guidelines put it in one line: you must own or have rights to the content you submit, and AI-generated content must be your original creative work.</p>
+
+<p>A pass before you submit. Are the characters yours, or recognizably someone else's. Does anyone look or sound like a real person who has not agreed to it. Did you make the music, generate it with rights to use it, or license it. Is the story yours, or an adaptation you have permission for.</p>
+
+<p>If any answer is "not sure," settle it before you submit rather than after.</p>
+
+<h2>Reading the reason, and coming back</h2>
+
+<p>Rejections are reviewed and sent within 48 hours, and the reason arrives by email. It also sits on your own profile next to the film, so it is still there in six weeks when the email is gone.</p>
+
+<p><strong>Read it literally.</strong> If it points at the production note, the fix is the note, not a new grade on the film. If it points at the first frame, it is the first frame.</p>
+
+<p><strong>Fix the cause, not the symptom.</strong> When a reason touches the film itself rather than its packaging, resist regenerating every shot and hoping. Most "this does not hold together" problems in AI film come from planning rather than generation: two shots that will not cut because the camera crossed the line, a character who changes between angles, a room that changes size because each shot was prompted at a different lens.</p>
+
+<p>Plan the fix before spending another generation on it. You can <a href="/rehearsal">block the scene in the Rehearsal Studio</a> with no account: place your performers, put up to four cameras on the same performance, set the lens anywhere from 18mm to 100mm, and watch the 180 degree line flag a camera that has crossed to the wrong side. Export a storyboard sheet, an animatic MP4 rendered in your browser, or a share link, and check the cut works as a rough first. If the problem is the <a href="/blog/180-degree-rule-ai-video">line itself</a>, or a face that drifts between shots, <a href="/blog/ai-video-character-consistency">keeping a character consistent across shots</a> covers that side.</p>
+
+<p><strong>Say what changed.</strong> When you resubmit, add a line to the note about what you fixed. "Replaced the score with an original track." "Re-blocked the dinner scene so both singles stay on one side of the line." It is the difference between a revision and what looks like a duplicate.</p>
+
+<h2>Before you hit submit</h2>
+
+<p>A short list, all of it from the guidelines. The film is original and yours. You hold the rights to every element in it: characters, faces, voices, music, script. No real person appears without consent. It is 1080p or better, with no watermark, no platform border, and actual motion rather than a slideshow. The first frame is a picture worth being the thumbnail. The title describes the work. The production note says how it was made. And if it is experimental, say what you were going for, because experimental is a category here rather than an excuse.</p>
+
+<p>When it is ready, <a href="/become-creator">apply to become a creator</a>. You can upload the film or bring across one that already lives on your own YouTube or Vimeo. A person will watch it. If it is not accepted, you will be told what stopped it, and most of the time that is one thing.</p>
+`,
+  },
+  {
     slug: "how-to-make-an-episodic-ai-series",
     title: "Make a Series, Not a Short",
     seoTitle: "How to Make an Episodic AI Series: Consistency, Structure and Release",
