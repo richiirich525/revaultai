@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase.js";
+import { startProgress, postJson, DIRECTOR_STAGES } from "./lib/slowTask.js";
 
 /*
   ShotDirectorPage — RevaultAI
@@ -62,6 +63,7 @@ export default function ShotDirectorPage({ setPage, user, onSignInClick, setGenP
   const [style, setStyle] = useState("none");
   const [aspect, setAspect] = useState("16:9");
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(null);
@@ -83,22 +85,25 @@ export default function ShotDirectorPage({ setPage, user, onSignInClick, setGenP
   async function handleDirect() {
     if (moment.trim().length < 10) { setError("Describe the moment in a few more words."); return; }
     setLoading(true); setError(null); setResult(null); setCopied(null);
+    const stopProgress = startProgress(DIRECTOR_STAGES, setProgress);
     try {
-      const res = await fetch("/api/shot-director", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const out = await postJson("/api/shot-director", {
+        timeoutMs: 90000,
+        body: {
           moment, model, style, aspectRatio: aspect,
           locked: vault.filter((v) => lockedIds.includes(v.id)),
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(data.error || "Something went wrong. Try again.");
+      const data = out.data;
+      if (!out.ok) setError(out.error || data.error || "Something went wrong. Try again.");
       else setResult(data);
     } catch {
-      setError("Couldn't reach Shot Director. Check your connection and try again.");
+      setError("Couldn't reach Shot Director. Check your connection and press Retry.");
+    } finally {
+      stopProgress();
+      setProgress("");
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function copyPrompt(key, text) {
@@ -199,11 +204,11 @@ export default function ShotDirectorPage({ setPage, user, onSignInClick, setGenP
           </div>
 
           <button className="btn-primary" onClick={handleDirect} disabled={loading} style={{ width: "100%", opacity: loading ? 0.6 : 1 }}>
-            {loading ? "Working out the coverage…" : "Direct this shot"}
+            {loading ? (progress || "Working out the coverage…") : "Direct this shot"}
           </button>
 
           {error && (
-            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}</div>
+            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}<div style={{ marginTop: 10 }}><button className="btn-ghost" onClick={handleDirect} disabled={loading} style={{ fontSize: 11 }}>Retry</button></div></div>
           )}
         </div>
       </div>

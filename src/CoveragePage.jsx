@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase.js";
+import { startProgress, postJson, COVERAGE_STAGES } from "./lib/slowTask.js";
 
 /*
   CoveragePage — RevaultAI
@@ -65,6 +66,7 @@ export default function CoveragePage({ setPage, user, onSignInClick, setGenPrefi
   const [model, setModel] = useState("veo");
   const [haveText, setHaveText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(null);
@@ -86,24 +88,27 @@ export default function CoveragePage({ setPage, user, onSignInClick, setGenPrefi
   async function handlePlan() {
     if (scene.trim().length < 10) { setError("Describe the scene in a few more words."); return; }
     setLoading(true); setError(null); setResult(null); setCopied(null);
+    const stopProgress = startProgress(COVERAGE_STAGES, setProgress);
     try {
-      const res = await fetch("/api/coverage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const out = await postJson("/api/coverage", {
+        timeoutMs: 90000,
+        body: {
           scene,
           model,
           have: haveText.split("\n").map((s) => s.trim()).filter(Boolean),
           locked: vault.filter((v) => lockedIds.includes(v.id)),
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(data.error || "Something went wrong. Try again.");
+      const data = out.data;
+      if (!out.ok) setError(out.error || data.error || "Something went wrong. Try again.");
       else setResult(data);
     } catch {
-      setError("Couldn't reach the coverage planner. Check your connection and try again.");
+      setError("Couldn't reach the coverage planner. Check your connection and press Retry.");
+    } finally {
+      stopProgress();
+      setProgress("");
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function copyPrompt(key, text) {
@@ -201,11 +206,11 @@ export default function CoveragePage({ setPage, user, onSignInClick, setGenPrefi
           </div>
 
           <button className="btn-primary" onClick={handlePlan} disabled={loading} style={{ width: "100%", opacity: loading ? 0.6 : 1 }}>
-            {loading ? "Planning the coverage…" : "Plan coverage"}
+            {loading ? (progress || "Planning the coverage…") : "Plan coverage"}
           </button>
 
           {error && (
-            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}</div>
+            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}<div style={{ marginTop: 10 }}><button className="btn-ghost" onClick={handlePlan} disabled={loading} style={{ fontSize: 11 }}>Retry</button></div></div>
           )}
         </div>
       </div>

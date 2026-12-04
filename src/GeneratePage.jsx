@@ -8,6 +8,7 @@ import VaultRefPicker from "./VaultRefPicker.jsx";
 import { refsToSend } from "./VaultRefPicker.jsx";
 import { track } from "./lib/analytics.js";
 import { humanFailure } from "./lib/genErrors.js";
+import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
 import { GEN_MODELS } from "./lib/genModels.js";
@@ -86,6 +87,7 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
   const [pbStyle, setPbStyle] = useState("none");
   const [pbStrength, setPbStrength] = useState("balanced");
   const [pbLoading, setPbLoading] = useState(false);
+  const [pbProgress, setPbProgress] = useState("");
   const [pbResult, setPbResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [vaultNames, setVaultNames] = useState([]);
@@ -429,25 +431,29 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
     if (pbIdea.trim().length < 3) { notify("Describe your idea in a few more words."); return; }
     setPbLoading(true);
     setPbResult(null);
+    const stopProgress = startProgress(PROMPT_STAGES, setPbProgress);
     try {
       const headers = { "Content-Type": "application/json" };
       try {
         const token = await getSessionToken();
         if (token) headers["Authorization"] = "Bearer " + token;
       } catch { /* anonymous is fine */ }
-      const res = await fetch("/api/build-prompt", {
-        method: "POST",
+      const out = await postJson("/api/build-prompt", {
         headers,
-        body: JSON.stringify({ idea: pbIdea, model: pbModel, style: pbStyle, strength: pbStrength, aspectRatio: aspect, projectId: activeProject?.id ?? null }),
+        timeoutMs: 90000,
+        body: { idea: pbIdea, model: pbModel, style: pbStyle, strength: pbStrength, aspectRatio: aspect, projectId: activeProject?.id ?? null },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { notify(data.error || "Could not build the prompt."); setPbLoading(false); return; }
+      const data = out.data;
+      if (!out.ok) { notify(out.error || data.error || "Could not build the prompt."); return; }
       setPbResult(data);
       loadHistory();
     } catch (err) {
       notify("Could not reach the prompt builder.");
+    } finally {
+      stopProgress();
+      setPbProgress("");
+      setPbLoading(false);
     }
-    setPbLoading(false);
   }
 
   function applyPrompt(text) {
@@ -626,7 +632,7 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
                     </select>
                   )}
                   <button className="gen-button" onClick={handleBuildPrompt} disabled={pbLoading}>
-                    {pbLoading ? "Building..." : "Build prompt"}
+                    {pbLoading ? (pbProgress || "Building...") : "Build prompt"}
                   </button>
                 </div>
 

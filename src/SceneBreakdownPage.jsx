@@ -2,6 +2,7 @@ import { compileEntry } from "./lib/assetState.js";
 import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase.js";
 import { specFromBreakdownShot } from "./lib/filmSpec.js";
+import { startProgress, postJson, SCENE_STAGES } from "./lib/slowTask.js";
 
 /*
   SceneBreakdownPage — RevaultAI
@@ -85,6 +86,7 @@ export default function SceneBreakdownPage({ setPage, user, onSignInClick, setGe
   const [strength, setStrength] = useState("balanced");
   const [aspect, setAspect] = useState("16:9");
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(null);
@@ -133,6 +135,7 @@ export default function SceneBreakdownPage({ setPage, user, onSignInClick, setGe
   async function handleBuild() {
     if (scene.trim().length < 15) { setError("Describe your scene in a few more words."); return; }
     setLoading(true); setError(null); setResult(null); setCopied(null);
+    const stopProgress = startProgress(SCENE_STAGES, setProgress);
     try {
       const headers = { "Content-Type": "application/json" };
       if (user) {
@@ -142,10 +145,10 @@ export default function SceneBreakdownPage({ setPage, user, onSignInClick, setGe
           if (t) headers["Authorization"] = "Bearer " + t;
         } catch { /* anonymous is fine */ }
       }
-      const res = await fetch("/api/scene-breakdown", {
-        method: "POST",
+      const out = await postJson("/api/scene-breakdown", {
         headers,
-        body: JSON.stringify({
+        timeoutMs: 150000,
+        body: {
           scene,
           model,
           style,
@@ -156,10 +159,10 @@ export default function SceneBreakdownPage({ setPage, user, onSignInClick, setGe
             return { kind: v.kind, name: v.name, description: text };
           }),
           projectId: activeProject?.id ?? null,
-        }),
+        },
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(data.error || "Something went wrong. Try again.");
+      const data = out.data;
+      if (!out.ok) setError(out.error || data.error || "Something went wrong. Try again.");
       else {
         setResult(data);
         loadHistory();
@@ -191,9 +194,12 @@ export default function SceneBreakdownPage({ setPage, user, onSignInClick, setGe
         }
       }
     } catch {
-      setError("Couldn't reach the scene breakdown. Check your connection and try again.");
+      setError("Couldn't reach the scene breakdown. Check your connection and press Retry.");
+    } finally {
+      stopProgress();
+      setProgress("");
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function copyPrompt(key, text) {
@@ -373,11 +379,11 @@ export default function SceneBreakdownPage({ setPage, user, onSignInClick, setGe
           </div>
 
           <button className="btn-primary" onClick={handleBuild} disabled={loading} style={{ width: "100%", opacity: loading ? 0.6 : 1 }}>
-            {loading ? "Breaking down the scene…" : "Break down the scene"}
+            {loading ? (progress || "Breaking down the scene…") : "Break down the scene"}
           </button>
 
           {error && (
-            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}</div>
+            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}<div style={{ marginTop: 10 }}><button className="btn-ghost" onClick={handleBuild} disabled={loading} style={{ fontSize: 11 }}>Retry</button></div></div>
           )}
 
           {history.length > 0 && !result && (

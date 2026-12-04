@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getSessionToken } from "./lib/session.js";
+import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 
 /*
   PromptBuilderPage — RevaultAI
@@ -58,6 +59,7 @@ export default function PromptBuilderPage({ setPage, user, onSignInClick, active
     setRefName("");
   }
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -111,6 +113,7 @@ export default function PromptBuilderPage({ setPage, user, onSignInClick, active
       return;
     }
     setLoading(true);
+    const stopProgress = startProgress(PROMPT_STAGES, setProgress);
     setError(null);
     setResult(null);
     setCopied(false);
@@ -122,21 +125,24 @@ export default function PromptBuilderPage({ setPage, user, onSignInClick, active
           if (token) headers["Authorization"] = "Bearer " + token;
         } catch { /* anonymous build is fine */ }
       }
-      const res = await fetch("/api/build-prompt", {
-        method: "POST",
+      const out = await postJson("/api/build-prompt", {
         headers,
-        body: JSON.stringify({ idea, model, style, strength, aspectRatio, image: refImage || undefined, projectId: activeProject?.id ?? null }),
+        timeoutMs: 90000,
+        body: { idea, model, style, strength, aspectRatio, image: refImage || undefined, projectId: activeProject?.id ?? null },
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Something went wrong. Try again.");
+      const data = out.data;
+      if (!out.ok) {
+        setError(out.error || data.error || "Something went wrong. Try again.");
       } else {
         setResult(data);
       }
     } catch (err) {
-      setError("Couldn't reach the prompt builder. Check your connection and try again.");
+      setError("Couldn't reach the prompt builder. Check your connection and press Retry.");
+    } finally {
+      stopProgress();
+      setProgress("");
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function handleCopy() {
@@ -298,11 +304,11 @@ export default function PromptBuilderPage({ setPage, user, onSignInClick, active
           </div>
 
           <button className="btn-primary" onClick={handleBuild} disabled={loading} style={{ width: "100%", opacity: loading ? 0.6 : 1 }}>
-            {loading ? "Building…" : "Build prompt"}
+            {loading ? (progress || "Building…") : "Build prompt"}
           </button>
 
           {error && (
-            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}</div>
+            <div style={{ marginTop: 20, border: "1px solid #F87171", borderRadius: 4, padding: "12px 16px", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#F87171", lineHeight: 1.7 }}>{error}<div style={{ marginTop: 10 }}><button className="btn-ghost" onClick={handleBuild} disabled={loading} style={{ fontSize: 11 }}>Retry</button></div></div>
           )}
         </div>
       </div>
