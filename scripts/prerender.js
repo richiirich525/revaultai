@@ -1132,7 +1132,6 @@ try {
       html = setMeta(html, "name", "twitter:description", desc);
       html = setMeta(html, "name", "twitter:url", pageUrl);
       html = setCanonical(html, pageUrl);
-      html = setRobots(html, true);
       /*
         Fourteen words was the whole of a creator page: a name, a handle and
         one sentence. Their films are the reason the page exists and were the
@@ -1141,6 +1140,17 @@ try {
         sitemap's first screen.
       */
       const theirs = (creations ?? []).filter((c) => c.user_id === p.id);
+      /*
+        A profile with no published film is sixteen words and a handle. The
+        sitemap stops advertising those, but a link can still lead a crawler
+        to one, so say it here rather than leaving Google to work it out: it
+        spends crawl budget deciding, and this site has a crawl budget problem
+        rather than a content problem. Indexing turns itself back on the first
+        time they publish, and a creator who HAS published keeps index+follow,
+        which matters because their page is the only internal link some of
+        their films have.
+      */
+      html = setRobots(html, theirs.length > 0);
       const filmList = theirs.length
         ? `<h2>Films by ${esc(name)}</h2><ul>` + theirs
           .map((c) => `<li><a href="/film/${esc(c.id)}">${esc(String(c.title || "Untitled"))}</a></li>`)

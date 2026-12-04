@@ -177,7 +177,16 @@ export default async function handler(req, res) {
 
       for (const p of profiles ?? []) {
         if (!listableHandle(p.username)) continue;
-        const when = latestByUser[p.id] ?? p.created_at ?? null;
+        /* A creator who has published nothing has a page with a username on
+           it and little else. Putting 139 of those in front of a crawler
+           spends the crawl budget that the films need, and teaches Google
+           that URLs from this site are usually not worth fetching. The
+           profile still exists and still works; it is simply not advertised
+           until there is something on it. latestByUser is built from
+           published creations only, so this turns itself back on the moment
+           they publish. */
+        if (!latestByUser[p.id]) continue;
+        const when = latestByUser[p.id];
         entries.push(urlEntry({
           loc: `${SITE}/creator/${encodeURIComponent(p.username)}`,
           lastmod: when ? new Date(when).toISOString().slice(0, 10) : null,
