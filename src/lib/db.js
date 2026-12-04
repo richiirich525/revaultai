@@ -29,6 +29,7 @@ export function rowToCreation(row) {
 
     is_premium:      row.is_premium,
     premium_status:  row.premium_status,
+    review_note:     row.review_note ?? null,
     price_cents:     row.price_cents ?? 499,
     spotlight:       row.spotlight,
     prompt_preview:  row.prompt_preview,
@@ -149,10 +150,18 @@ export async function insertCreation(creation, user, profile) {
   return { data: { ...creation, _fromDb: true }, error: null };
 }
 
-export async function updateCreationStatus(id, status) {
+/*
+  A rejection carries the reason it was rejected for. The note is stored on
+  the row as well as emailed, so the creator can still find out why in six
+  weeks when the email is gone, and so a second reviewer can see what the
+  first one said. Approving clears any previous note: a film that is live
+  should not still be carrying the reason an earlier cut was turned down.
+*/
+export async function updateCreationStatus(id, status, reviewNote = null) {
+  const note = typeof reviewNote === "string" ? reviewNote.trim() : "";
   const { error } = await supabase
     .from("creations")
-    .update({ premium_status: status })
+    .update({ premium_status: status, review_note: note || null })
     .eq("id", id);
   return { error: error ?? null };
 }

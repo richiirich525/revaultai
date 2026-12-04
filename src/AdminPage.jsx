@@ -192,6 +192,8 @@ export default function AdminPage({ creations, setCreations, notify }) {
     }
     setChecking(null);
   }
+  const [rejecting, setRejecting] = useState(null);
+  const [rejectNote, setRejectNote] = useState({});
   const pending = creations.filter((c) => c._fromDb && c.premium_status === "Pending"); const spotlightCount = creations.filter((c) => c._fromDb && c.spotlight).length;
   async function approve(id) {
   const item = creations.find((c) => c.id === id);
@@ -219,15 +221,41 @@ export default function AdminPage({ creations, setCreations, notify }) {
     console.warn("[RevaultAI] Email notification failed:", err.message);
   }
 }
+  /*
+    Rejecting takes two steps now, on purpose. The first opens a box; the
+    second sends. A one-click reject is how nineteen people came to be told
+    nothing, and the reason is the entire value of a human review.
+  */
   async function reject(id) {
     const item = creations.find((c) => c.id === id);
     if (!item) return;
     if (!item._fromDb) { notify("Cannot modify seed creations."); return; }
-    const { error } = await updateCreationStatus(id, "Rejected");
+    const note = (rejectNote[id] ?? "").trim();
+    if (!note) { notify("Say why. The creator gets this, word for word."); return; }
+
+    const { error } = await updateCreationStatus(id, "Rejected", note);
     if (error) { notify("Error: " + error.message); return; }
-    setCreations((prev) => prev.map((c) => c.id === id ? { ...c, premium_status: "Rejected" } : c));
+    setCreations((prev) => prev.map((c) => c.id === id ? { ...c, premium_status: "Rejected", review_note: note } : c));
     track("creation_rejected", { creation_id: id, title: item.title });
-    notify("Rejected.");
+
+    /* The row is already saved. A failed email must not undo that, so this
+       reports rather than throws, and says plainly that nobody was told. */
+    let told = false;
+    try {
+      const session = await supabase.auth.getSession();
+      const token = session.data.session?.access_token ?? "";
+      const res = await fetch("/api/notify-rejection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ creationId: id, creationTitle: item.title, creatorUserId: item.user_id, reason: note }),
+      });
+      told = res.ok;
+    } catch (err) {
+      console.warn("[RevaultAI] Rejection email failed:", err.message);
+    }
+    setRejecting(null);
+    setRejectNote((prev) => ({ ...prev, [id]: "" }));
+    notify(told ? "Rejected, and the creator has been told why." : "Rejected, but the email did not send. Tell them yourself.");
   }
 
   async function toggleSpotlight(id) {
@@ -333,7 +361,7 @@ export default function AdminPage({ creations, setCreations, notify }) {
         <div style={{ marginBottom: 64 }}>
           <div className="section-label">Pending Review</div>
           {pending.length === 0 ? <div style={{ color: "var(--muted)", fontSize: 13, padding: "24px 0", fontFamily: "'DM Mono', monospace" }}>No pending submissions.</div> : (
-            <table className="admin-table"><thead><tr><th>Title</th><th>Creator</th><th>Category</th><th>Actions</th></tr></thead><tbody>{pending.map((c) => (<tr key={c.id}><td style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>{c.title}</td><td style={{ color: "var(--muted)" }}>{c.creator.display_name}</td><td style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11 }}>{c.category}</td><td><button className="btn-approve" onClick={() => approve(c.id)}>Approve</button><button className="btn-reject" onClick={() => reject(c.id)}>Reject</button></td></tr>))}</tbody></table>
+            <table className="admin-table"><thead><tr><th>Title</th><th>Creator</th><th>Category</th><th>Actions</th></tr></thead><tbody>{pending.map((c) => (<tr key={c.id}><td style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>{c.title}</td><td style={{ color: "var(--muted)" }}>{c.creator.display_name}</td><td style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11 }}>{c.category}</td><td>{rejecting === c.id ? (<div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 280 }}><textarea value={rejectNote[c.id] ?? ""} onChange={(e) => setRejectNote((prev) => ({ ...prev, [c.id]: e.target.value }))} maxLength={1000} rows={3} autoFocus placeholder="Why not this one? The creator gets this word for word." style={{ width: "100%", background: "var(--bg2)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4, padding: 8, fontFamily: "'DM Mono', monospace", fontSize: 11, lineHeight: 1.6, resize: "vertical" }} /><div style={{ display: "flex", gap: 8 }}><button className="btn-reject" onClick={() => reject(c.id)}>Send rejection</button><button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setRejecting(null)}>Cancel</button></div></div>) : (<><button className="btn-approve" onClick={() => approve(c.id)}>Approve</button><button className="btn-reject" onClick={() => setRejecting(c.id)}>Reject</button></>)}</td></tr>))}</tbody></table>
           )}
         </div>
         <div style={{ marginBottom: 64 }}>

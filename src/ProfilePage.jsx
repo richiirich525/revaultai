@@ -225,6 +225,12 @@ export default function ProfilePage({ username, creations: allCreations, setPage
             Films marked Under Review are only visible to you until they're approved — usually within a day.
           </div>
         )}
+        {isOwnProfile && profileCreations.filter((c) => c.premium_status === "Rejected" && c.review_note).map((c) => (
+          <div key={"rej-" + c.id} style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "var(--muted)", lineHeight: 1.7, marginBottom: 12, padding: "12px 16px", background: "var(--bg2)", border: "1px solid var(--border)", borderLeft: "3px solid #F87171", borderRadius: 4 }}>
+            <strong style={{ color: "var(--text)" }}>{c.title}</strong> was not accepted. The reason given: {c.review_note}
+            <div style={{ marginTop: 6 }}>Fix it and submit again, or reply to the email if you think it is wrong.</div>
+          </div>
+        ))}
         <div className="filter-bar">
           {["All", "Premium", "Open"].map((f) => (
             <button key={f} className={"filter-btn" + (filter === f ? " active" : "")} onClick={() => setFilter(f)}>{f}</button>
