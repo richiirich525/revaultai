@@ -30,7 +30,7 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Checkout is not configured.' });
     }
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-    const { pack, userId } = req.body;
+    const { pack, userId, quantity } = req.body;
 
     const selected = CREDIT_PACKS[pack];
     if (!selected) {
@@ -40,15 +40,38 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Missing user' });
     }
 
+    /*
+      More than one pack in a single payment.
+
+      This existed because of schools. A class of fifteen needs fifteen packs,
+      and with quantity pinned at one that was fifteen separate checkouts,
+      fifteen card charges and fifteen receipts, which no purchasing office
+      will do. An ordinary buyer still sends no quantity and still gets one.
+
+      The cap is deliberate rather than arbitrary: a hundred packs is $3,200,
+      past any class size, and a quantity typed by mistake should fail here
+      rather than on somebody's card.
+    */
+    const qty = quantity === undefined || quantity === null ? 1 : Number(quantity);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 100) {
+      return res.status(400).json({ error: 'Quantity must be a whole number from 1 to 100' });
+    }
+
+    /*
+      The webhook grants metadata.credits and a refund revokes the same field,
+      so the total has to be written here. Sending quantity to Stripe and
+      leaving credits at one pack would charge for fifteen and deliver one.
+    */
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      line_items: [{ price: selected.priceId, quantity: 1 }],
+      line_items: [{ price: selected.priceId, quantity: qty }],
       success_url: 'https://www.revaultai.com/?credits=success',
       cancel_url: 'https://www.revaultai.com/?credits=canceled',
       metadata: {
         type: 'credit_purchase',
         user_id: userId,
-        credits: String(selected.credits),
+        credits: String(selected.credits * qty),
+        packs: String(qty),
       },
     });
 
