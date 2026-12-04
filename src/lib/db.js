@@ -5,6 +5,7 @@
  */
 
 import { supabase } from "./supabase.js";
+import { withoutInternal } from "./internalAccounts.js";
 
 // ---------------------------------------------------------------------------
 // Shape converters
@@ -85,7 +86,8 @@ export async function fetchCreations() {
     .order("created_at", { ascending: false });
 
   if (error) return { data: null, error };
-  return { data: data.map(rowToCreation), error: null };
+  /* Internal accounts never appear in a public list. See lib/internalAccounts. */
+  return { data: withoutInternal(data).map(rowToCreation), error: null };
 }
 
 export async function fetchCreationById(id) {

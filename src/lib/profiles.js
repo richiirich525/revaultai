@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { isInternalId } from "./internalAccounts.js";
 
 /*
   A NOTE PAID FOR IN PRODUCTION.
@@ -97,8 +98,8 @@ export async function fetchCreators() {
 
   if (cErr) return { data: [], error: cErr };
 
-  // Deduplicate user_ids
-  const userIds = [...new Set(creationRows.map((r) => r.user_id))];
+  // Deduplicate user_ids, minus our own accounts. See lib/internalAccounts.
+  const userIds = [...new Set(creationRows.map((r) => r.user_id))].filter((id) => !isInternalId(id));
   if (userIds.length === 0) return { data: [], error: null };
 
   const { data, error } = await supabase
