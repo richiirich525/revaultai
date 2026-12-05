@@ -46,7 +46,23 @@ export const GEN_MODELS = [
   { key: "minimax-h3-1080", label: "MiniMax H3 Max — 1080p", costPerSecond: 3, durations: [5, 10, 15], ratios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], ratioFromImage: true, endFrame: true },
 ];
 
-export const DEFAULT_MODEL = "wan-2.6";
+/*
+  The model a visitor lands on without choosing.
+
+  Was Wan 2.6, which is the fastest and the cheapest per second, and that
+  looked like the kind thing to default to. Two problems with it. It is the
+  weakest model on the menu: resolution unset, three aspect ratios, no end
+  frame. And at the Studio rate it returns about 19 percent after fal and
+  Stripe, the thinnest margin we sell, so the path of least resistance was
+  also the one that paid least and showed least.
+
+  MiniMax H3 Max at 1080p is the better default on both counts: an explicit
+  1080p render, six aspect ratios, end frames, and the best margin in the
+  catalog. It costs a creator 3 credits a second against Wan's 2, which is
+  the honest trade and the reason the welcome grant has to be large enough
+  to cover more than one shot of it.
+*/
+export const DEFAULT_MODEL = "minimax-h3-1080";
 
 export const modelOf = (key) =>
   GEN_MODELS.find((m) => m.key === key) ?? GEN_MODELS.find((m) => m.key === DEFAULT_MODEL);

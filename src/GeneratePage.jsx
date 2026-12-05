@@ -11,7 +11,7 @@ import { humanFailure } from "./lib/genErrors.js";
 import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
-import { GEN_MODELS } from "./lib/genModels.js";
+import { GEN_MODELS, DEFAULT_MODEL } from "./lib/genModels.js";
 import { supabase } from "./lib/supabase.js";
 import { URL_FRESH_MS, signGenerationUrls } from "./lib/videoUrls.js";
 
@@ -39,7 +39,8 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
   const [imgModel, setImgModel] = useState("seedream-5.0");
   const [imgGenBusy, setImgGenBusy] = useState(false);
   const [prompt, setPrompt] = useState("");
-  const [model, setModel] = useState("wan-2.6");
+  // Was a second, hardcoded default that quietly disagreed with genModels.
+  const [model, setModel] = useState(DEFAULT_MODEL);
   const [duration, setDuration] = useState(5);
   const [aspect, setAspect] = useState("16:9");
   const [vaultRefIds, setVaultRefIds] = useState([]);
