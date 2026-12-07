@@ -20,6 +20,13 @@
 
 const NEW = [
   {
+    date: "2026-12-04",
+    title: "60 free credits",
+    body: "Every new account starts with 60. That is four five-second shots at 1080p on the model the generator opens with, before you have entered a card or paid anything.",
+    page: "generate",
+    cta: "Start with them",
+  },
+  {
     date: "2026-11-25",
     title: "Sound",
     body: "A cut that feels flat is usually a cut with no score. What music does that generated audio cannot, where to find it cleared for publishing, and which way round to cut.",
@@ -53,13 +60,6 @@ const NEW = [
     body: "Write a line about your day, drop in a few photos, and film it as the genre you pick. It stays a draft until you ask for it.",
     page: "memory",
     cta: "Film a day",
-  },
-  {
-    date: "2026-10-24",
-    title: "Cast Yourself",
-    body: "One photo becomes a character that stays you from shot to shot. Then put it in a scene: a genre, a beat, five seconds.",
-    page: "cast",
-    cta: "Be in the movie",
   },
 ];
 
