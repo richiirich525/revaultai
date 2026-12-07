@@ -46,6 +46,7 @@ export const CSS = `
   .auth-input:focus { border-color: var(--accent); } .auth-input::placeholder { color: var(--muted); }
   .auth-submit { width: 100%; background: var(--accent); color: white; padding: 12px; border-radius: 3px; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; border: none; transition: all 0.2s; margin-top: 8px; }
   .auth-submit:hover { opacity: 0.88; box-shadow: 0 6px 24px var(--accent-glow); } .auth-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+  .auth-note { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); line-height: 1.6; margin-bottom: 18px; padding: 10px 14px; background: var(--bg2); border-left: 2px solid var(--accent); border-radius: 3px; }
   .auth-error { font-family: 'DM Mono', monospace; font-size: 11px; color: #F87171; margin-top: 14px; line-height: 1.5; padding: 10px 14px; background: rgba(248,113,113,0.06); border: 1px solid rgba(248,113,113,0.2); border-radius: 3px; }
   .auth-success { font-family: 'DM Mono', monospace; font-size: 11px; color: #4ADE80; margin-top: 14px; line-height: 1.5; padding: 10px 14px; background: rgba(74,222,128,0.06); border: 1px solid rgba(74,222,128,0.2); border-radius: 3px; }
   .auth-close { position: absolute; top: 16px; right: 18px; background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; padding: 4px 8px; border-radius: 2px; transition: color 0.2s; } .auth-close:hover { color: var(--text); }

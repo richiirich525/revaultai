@@ -81,3 +81,24 @@ export function costOf(key, seconds) {
   const m = modelOf(key);
   return m.costPerSecond * snapDuration(key, seconds);
 }
+
+/*
+  What a new account starts with, and what that actually buys.
+
+  WELCOME_CREDITS has to match the default on profiles.credits, which is the
+  real source: the signup trigger deliberately omits the column so the
+  database decides, and this constant exists only so the copy can say the
+  number out loud. Change one and change the other, in the same sitting.
+
+      alter table public.profiles alter column credits set default <n>;
+
+  The shot count is computed rather than written down, because it depends on
+  DEFAULT_MODEL and would quietly go wrong the next time that changes. At 60
+  credits and MiniMax 1080p's 3 a second, it is four five-second shots; swap
+  the default to something dearer and the sentence corrects itself.
+*/
+export const WELCOME_CREDITS = 60;
+
+export function welcomeShots(seconds = 5) {
+  return Math.floor(WELCOME_CREDITS / costOf(DEFAULT_MODEL, seconds));
+}

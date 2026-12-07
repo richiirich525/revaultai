@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CREDIT_PACKS, bestValuePack, creditCheckoutUrl, perCreditLabel, priceLabel, savingVsStarter } from "./lib/creditPacks.js";
 import { GEN_MODELS, costOf, snapDuration } from "./lib/genModels.js";
+import { WELCOME_CREDITS, welcomeShots } from "./lib/genModels.js";
 
 /*
   PricingPage — RevaultAI
@@ -49,6 +50,11 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
 
   return (
     <div className="page">
+      {!user && (
+        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, color: "var(--muted)", lineHeight: 1.7, padding: "12px 16px", background: "var(--bg2)", border: "1px solid var(--border)", borderLeft: "2px solid var(--accent)", borderRadius: 4, marginBottom: 24 }}>
+          Before any of this: a new account starts with {WELCOME_CREDITS} credits, enough for {welcomeShots()} five-second shots at 1080p. No card.
+        </div>
+      )}
       <div style={{ maxWidth: 820, margin: "0 auto", padding: "80px 48px 96px" }}>
 
         <div style={{ ...label, marginBottom: 12, cursor: "pointer" }} onClick={() => setPage("home")}>
