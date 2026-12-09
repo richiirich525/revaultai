@@ -22,7 +22,7 @@ const NEW = [
   {
     date: "2026-12-04",
     title: "60 free credits",
-    body: "Every new account starts with 60. That is four five-second shots at 1080p on the model the generator opens with, before you have entered a card or paid anything.",
+    body: "Open the generator and 60 credits are added to your account. That is four five-second shots at 1080p on the model the generator opens with, before you have entered a card or paid anything.",
     page: "generate",
     cta: "Start with them",
   },

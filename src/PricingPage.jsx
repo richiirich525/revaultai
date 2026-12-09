@@ -52,7 +52,7 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
     <div className="page">
       {!user && (
         <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, color: "var(--muted)", lineHeight: 1.7, padding: "12px 16px", background: "var(--bg2)", border: "1px solid var(--border)", borderLeft: "2px solid var(--accent)", borderRadius: 4, marginBottom: 24 }}>
-          Before any of this: a new account starts with {WELCOME_CREDITS} credits, enough for {welcomeShots()} five-second shots at 1080p. No card.
+          Before any of this: open the generator and {WELCOME_CREDITS} credits are added to your account, enough for {welcomeShots()} five-second shots at 1080p. No card.
         </div>
       )}
       <div style={{ maxWidth: 820, margin: "0 auto", padding: "80px 48px 96px" }}>
