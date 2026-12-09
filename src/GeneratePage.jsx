@@ -544,7 +544,7 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
     // profile is not an empty wallet, and blocking on it costs a written prompt.
     if (profile && typeof profile.credits === "number" && profile.credits < COST) {
       track("generation_blocked", { reason: "insufficient_credits", model, cost: COST, balance: profile.credits });
-      notify("Not enough credits — top up on your Profile page."); return;
+      notify(`Not enough credits. This shot costs ${COST} and you have ${profile.credits}. You can top up at the top of this page.`); return;
     }
     setSubmitting(true);
     try {

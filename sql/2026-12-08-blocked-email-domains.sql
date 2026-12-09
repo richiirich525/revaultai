@@ -43,7 +43,7 @@
           where t.tgrelid = 'auth.users'::regclass
             and t.tgname = 'reject_blocked_email_domain') as trigger_state;
 
-  Expect 24 and O. A trigger_state of D is disabled, null is absent.
+  Expect 26 and O. A trigger_state of D is disabled, null is absent.
 */
 
 create temp table if not exists mig_log (n int, step text, detail text) on commit drop;
@@ -167,7 +167,9 @@ insert into public.blocked_email_domains (domain, reason) values
   ('guerillamail.org',       'single-r variant'),
   ('guerillamail.biz',       'single-r variant'),
   ('guerillamail.de',        'single-r variant'),
-  ('guerillamail.info',      'single-r variant')
+  ('guerillamail.info',      'single-r variant'),
+  ('guerillamailblock.com',  'single-r variant'),
+  ('yaho.pk',                'typo-squat of yahoo.com')
 on conflict (domain) do nothing;
 
 insert into mig_log
