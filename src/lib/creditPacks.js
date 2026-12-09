@@ -85,5 +85,23 @@ export async function creditCheckoutUrl(packKey, userId) {
   if (!res.ok || !body.url) {
     throw new Error(body.error || "Checkout did not start. Please try again.");
   }
+  /*
+    Recorded here rather than at each button, because this is the only place
+    a browser ever gets a Stripe URL. Four surfaces sell packs; a counter on
+    each of them would be four places to forget.
+
+    Imported inside the function, not at the top of the file, for two
+    reasons. analytics.js reads import.meta.env at module scope, so a static
+    import would make this file unloadable outside Vite and would break
+    scripts/check-credits-panel.mjs, which reads the pack table in node. And
+    the failure is wrapped, because a purchase must never be stopped by a
+    counter: if the analytics module will not load, the buyer still goes to
+    Stripe and we are simply one event short.
+  */
+  try {
+    const { track } = await import("./analytics.js");
+    track("checkout_redirected", { pack: packKey });
+  } catch { /* no event, but the checkout proceeds */ }
+
   return body.url;
 }

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CREDIT_PACKS, creditCheckoutUrl, priceLabel, perCreditLabel, bestValuePack } from "./lib/creditPacks.js";
 import { affordableTake, shortLabel } from "./lib/genModels.js";
+import { track } from "./lib/analytics.js";
 
 /*
   OutOfCredits — RevaultAI
@@ -36,9 +37,23 @@ export default function OutOfCredits({ cost, balance, model, seconds, user, noti
 
   // An unloaded profile is not an empty wallet. With the balance unknown
   // there is no shortfall to state and no sentence here that would be true.
-  if (typeof balance !== "number" || typeof cost !== "number") return null;
-  const shortfall = cost - balance;
-  if (shortfall <= 0) return null;
+  const known = typeof balance === "number" && typeof cost === "number";
+  const shortfall = known ? cost - balance : 0;
+  const showing = known && shortfall > 0;
+
+  /*
+    Counted once per appearance, and declared above the early return because
+    a hook cannot sit behind one. The guard is inside instead, so a render
+    that shows nothing records nothing.
+  */
+  const counted = useRef(false);
+  useEffect(() => {
+    if (!showing || counted.current) return;
+    counted.current = true;
+    track("credits_panel_viewed", { variant, cost, balance, shortfall });
+  }, [showing, variant, cost, balance, shortfall]);
+
+  if (!showing) return null;
 
   const best = bestValuePack();
   // The smallest pack that covers this shot on its own, so somebody who wants
@@ -51,6 +66,7 @@ export default function OutOfCredits({ cost, balance, model, seconds, user, noti
   const switching = take && take.key !== model;
 
   async function buy(packKey) {
+    track("pack_clicked", { pack: packKey, source: "credits_panel", variant, signed_in: !!user });
     if (!user) { notify("Sign in to buy credits."); return; }
     setBuying(packKey);
     try {

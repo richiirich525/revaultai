@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchProfile } from "./profiles.js";
 import { planCheckoutReturn } from "./checkoutParams.js";
+import { track } from "./analytics.js";
 
 /*
   checkoutReturn — RevaultAI
@@ -84,6 +85,7 @@ export function useCheckoutReturn({ user, setProfile, notify }) {
   useEffect(() => {
     if (tidied.current || !arrival.outcome) return;
     tidied.current = true;
+    track("checkout_returned", { outcome: arrival.outcome });
     window.history.replaceState({}, "", window.location.pathname + arrival.search + window.location.hash);
     if (arrival.outcome === "canceled") notify("Checkout canceled. You have not been charged.");
   }, [arrival, notify]);

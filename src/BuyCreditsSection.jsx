@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CREDIT_PACKS, creditCheckoutUrl, packLabel } from "./lib/creditPacks.js";
+import { track } from "./lib/analytics.js";
 
 /*
   BuyCreditsSection — RevaultAI
@@ -15,6 +16,7 @@ export default function BuyCreditsSection({ user, profile, notify }) {
   const [buying, setBuying] = useState(null); // a pack key, or null
 
   async function handleBuyCredits(pack) {
+    track("pack_clicked", { pack, source: "buy_credits_section", signed_in: !!user });
     if (!user) { notify("Sign in to purchase credits."); return; }
     setBuying(pack);
     try {

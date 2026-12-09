@@ -259,6 +259,16 @@ export const CSS = `
     .oc-alt { flex-direction: column; align-items: flex-start; }
     .oc-alt-btn { width: 100%; }
   }
+
+  /* The pricing page's column. The side padding was 48px at every width,
+     which on a 375px screen spent a quarter of the display on margin. */
+  .pricing-wrap { max-width: 820px; margin: 0 auto; padding: 80px 48px 96px; }
+  @media (max-width: 640px) {
+    .pricing-wrap { padding: 44px 18px 72px; }
+    /* The best value per credit is the one worth seeing first when the cards
+       stack and only one is on screen at a time. */
+    .pricing-pack-best { order: -1; }
+  }
   .empty-state { padding: 80px 48px; text-align: center; } .empty-text { font-size: 14px; color: var(--muted); }
   .spotlight-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-family: 'DM Mono', monospace; letter-spacing: 0.1em; cursor: pointer; color: var(--muted); text-transform: uppercase; } .spotlight-toggle.active { color: var(--accent); }
   .spotlight-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
