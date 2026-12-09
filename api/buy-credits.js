@@ -30,7 +30,7 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Checkout is not configured.' });
     }
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-    const { pack, userId, quantity } = req.body;
+    const { pack, userId, quantity, returnTo } = req.body;
 
     const selected = CREDIT_PACKS[pack];
     if (!selected) {
@@ -62,11 +62,26 @@ export default async function handler(req, res) {
       so the total has to be written here. Sending quantity to Stripe and
       leaving credits at one pack would charge for fifteen and deliver one.
     */
+    /*
+      Where to put the buyer down afterwards.
+
+      Both of these used to be the homepage, which meant somebody who ran out
+      of credits mid-shot came back to the marketing page with their prompt
+      gone. The browser now says which page it sent them from.
+
+      An allowlist rather than the value as given: anything echoed into a
+      redirect that Stripe will follow is an open redirect if it is not pinned
+      to a known set. A page that is not on the list falls back to the
+      generator, which is where all but a handful of these start.
+    */
+    const RETURNS_TO = ['/generate', '/settings', '/pricing', '/ai-video-generator'];
+    const back = RETURNS_TO.includes(returnTo) ? returnTo : '/generate';
+
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: [{ price: selected.priceId, quantity: qty }],
-      success_url: 'https://www.revaultai.com/?credits=success',
-      cancel_url: 'https://www.revaultai.com/?credits=canceled',
+      success_url: `https://www.revaultai.com${back}?credits=success`,
+      cancel_url: `https://www.revaultai.com${back}?credits=canceled`,
       metadata: {
         type: 'credit_purchase',
         user_id: userId,

@@ -76,7 +76,10 @@ export async function creditCheckoutUrl(packKey, userId) {
   const res = await fetch("/api/buy-credits", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pack: packKey, userId }),
+    // Read here rather than taken as an argument: four surfaces sell packs,
+    // and a fifth that forgot to pass it would silently send its buyer to the
+    // generator instead of back to itself. The server allowlists this.
+    body: JSON.stringify({ pack: packKey, userId, returnTo: window.location.pathname }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body.url) {

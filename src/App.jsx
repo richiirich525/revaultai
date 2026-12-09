@@ -59,6 +59,7 @@ import ReceiptPage from "./ReceiptPage.jsx";
 import CastingPage from "./CastingPage.jsx";
 import { fetchCreations, fetchPurchasedIds } from "./lib/db.js";
 import { fetchProfile, upsertProfile, defaultProfile } from "./lib/profiles.js";
+import { useCheckoutReturn } from "./lib/checkoutReturn.js";
 
 import FoundingCreatorsPage from "./FoundingCreatorsPage.jsx";
 
@@ -210,6 +211,10 @@ if (session?.user) { identifyUser(session.user.id, session.user.email); } else {
   }, []);
 
   useEffect(() => { const hash = window.location.hash; if (hash && hash.includes("type=signup")) { setPage("email-confirmed"); window.history.replaceState({}, "", window.location.pathname); } }, []);
+
+  // Stripe can return a buyer to any page that sells packs, so this is read
+  // here rather than in each of them.
+  useCheckoutReturn({ user, setProfile, notify });
   useEffect(() => {
     function applyPath() {
       const path = window.location.pathname;
