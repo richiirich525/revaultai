@@ -54,9 +54,9 @@ export const bestValuePack = () =>
     CREDIT_PACKS[0]
   );
 
-// "Starter — 50 credits ($5)"
+// "Starter: 50 credits ($5)"
 export const packLabel = (pack) =>
-  pack.label + " — " + pack.credits + " credits (" + priceLabel(pack) + ")";
+  pack.label + ": " + pack.credits + " credits (" + priceLabel(pack) + ")";
 
 /*
   Starting checkout.
