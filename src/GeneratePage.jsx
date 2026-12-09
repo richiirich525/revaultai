@@ -11,7 +11,7 @@ import { humanFailure } from "./lib/genErrors.js";
 import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
-import { GEN_MODELS, DEFAULT_MODEL } from "./lib/genModels.js";
+import { GEN_MODELS, DEFAULT_MODEL, welcomeShots } from "./lib/genModels.js";
 import { supabase } from "./lib/supabase.js";
 import { URL_FRESH_MS, signGenerationUrls } from "./lib/videoUrls.js";
 
@@ -30,6 +30,43 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
     profile, because person_profiles is set to identified_only.
   */
   useEffect(() => { track("generate_opened"); }, []);
+
+  /*
+    The welcome credits, handed over here rather than at signup.
+
+    This is the moment of intent: somebody who opens the generator is going to
+    try something, and somebody who never opens it was never going to. Granting
+    here costs a real creator nothing and costs us nothing for the roughly
+    86 percent who sign up and never come back, and it gave every spam account
+    in the 2026-12-08 waves 60 credits for doing nothing at all.
+
+    The guard is deliberately "no credits", not "new account". Somebody who
+    has spent their 60 also has none, and the route refuses them because their
+    account already carries a welcome row. Three guards sit behind this call
+    and the one that actually holds is a unique index, so two tabs opened at
+    once end with one grant rather than two.
+  */
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (claimed.current) return;
+    if (!user || !profile || (profile.credits ?? 0) > 0) return;
+    claimed.current = true;
+    const live = { current: true };
+    (async () => {
+      try {
+        const token = await getSessionToken();
+        const r = await fetch("/api/claim-welcome-credits", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!live.current || !j.granted) return;
+        setProfile((prev) => (prev ? { ...prev, credits: j.credits } : prev));
+        notify(`${j.credits} credits added. That is ${welcomeShots()} five-second shots at 1080p, on us.`);
+      } catch { /* the balance simply stays as it was */ }
+    })();
+    return () => { live.current = false; };
+  }, [user, profile, setProfile, notify]);
 
  const IMAGE_MODELS = [
     { key: "seedream-5.0", label: "Seedream 5.0 — Fast", credits: 1 },
