@@ -58,5 +58,11 @@
       "source": "/prompts/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily-digest",
+      "schedule": "10 16 * * *"
+    }
   ]
 }

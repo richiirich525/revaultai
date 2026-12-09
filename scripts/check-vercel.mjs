@@ -36,6 +36,15 @@
        maxDuration above the plan ceiling, or on a path matching no file,
        is refused at deploy time the same way the stray key was.
 
+    7. Every "crons" entry points at an api route that exists and carries a
+       five-field schedule. Added when the daily digest was scheduled, after
+       noticing this check reported on redirects, rewrites and functions and
+       said nothing whatever about crons — so a cron aimed at a deleted route,
+       or carrying a six-field schedule Vercel refuses, would have passed here
+       and then simply never run. A scheduled job that silently does not fire
+       is the worst failure of the lot: nothing errors, no email arrives, and
+       the absence looks exactly like a quiet day.
+
   Run by `npm run build`. Exits non-zero naming the offending entry.
 */
 
@@ -172,6 +181,34 @@ for (const [i, r] of (config.rewrites ?? []).entries()) {
   }
 }
 
+/*
+  Crons. Vercel wants a five-field schedule and a path it can reach. The path
+  is matched to a file the same way functions are, because "/api/daily-digest"
+  must be served by api/daily-digest.js and nothing else creates that route.
+*/
+for (const [i, entry] of (config.crons ?? []).entries()) {
+  for (const prop of Object.keys(entry)) {
+    if (prop !== "path" && prop !== "schedule") {
+      problems.push(`crons[${i}] has a property Vercel does not accept: "${prop}"`);
+    }
+  }
+  if (typeof entry.path !== "string" || !entry.path.startsWith("/")) {
+    problems.push(`crons[${i}] needs a path beginning with /`);
+    continue;
+  }
+  const target = entry.path.replace(/^\//, "");
+  const hit = [".js", ".ts", ".mjs"].some((ext) => fs.existsSync(path.join(ROOT, target + ext)));
+  if (!hit) {
+    problems.push(`crons[${i}] points at "${entry.path}", which no api route file serves`);
+  }
+  const fields = String(entry.schedule ?? "").trim().split(/\s+/);
+  if (fields.length !== 5) {
+    problems.push(
+      `crons[${i}] schedule "${entry.schedule}" has ${fields.length} fields; Vercel takes exactly 5`,
+    );
+  }
+}
+
 if (problems.length) {
   console.error("check-vercel FAILED:");
   for (const p of problems) console.error("  - " + p);
@@ -186,6 +223,6 @@ const idRoutes = fs.existsSync(APP)
   ? new Set([...fs.readFileSync(APP, "utf8").matchAll(/path\.startsWith\("(\/[a-z-]+\/)"\)/g)].map((m) => m[1])).size
   : 0;
 console.log(
-  `check-vercel: ${counts}, ${fnCount} configured functions — every entry uses properties Vercel accepts, ` +
+  `check-vercel: ${counts}, ${fnCount} configured functions, ${(config.crons ?? []).length} crons — every entry uses properties Vercel accepts, ` +
     `and all ${idRoutes} id-carrying routes can reach the app.`,
 );
