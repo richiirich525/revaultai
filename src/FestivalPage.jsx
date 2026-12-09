@@ -284,6 +284,9 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
             const mine = myVote === f.id;
             const run = runtimeLabel(f.runtime_seconds);
             const showPct = tally && (festival.results_mode === "live" || festival.status === "results_revealed");
+            // This festival is settled for this voter: they have voted and
+            // cannot change it, so every card but theirs is spent.
+            const spent = !!myVote && !changeable && !mine;
             const open2 = () => setWatching(f);
             return (
               <article key={f.id} className="rev-card" style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", background: "var(--bg2)" }}>
@@ -340,19 +343,30 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
                     </div>
                   )}
 
+                  {/*
+                    Spent, not just "not yours".
+
+                    After a vote in a festival that does not allow changes,
+                    every other card used to keep a live looking Vote button
+                    that the server would refuse. Asking somebody to click a
+                    thing in order to be told no is worse than showing them
+                    plainly that the choice is made. Visible in the recorded
+                    demo: five buttons still inviting a tap that could not
+                    work.
+                  */}
                   <button
-                    onClick={() => (mine && !changeable ? null : startVote(f))}
-                    disabled={!open || (mine && !changeable)}
+                    onClick={() => (mine || spent ? null : startVote(f))}
+                    disabled={!open || mine || spent}
                     style={{
                       marginTop: 12, width: "100%", minHeight: 48, borderRadius: 6, cursor: open && !(mine && !changeable) ? "pointer" : "default",
                       border: mine ? `1px solid ${accent}` : "1px solid var(--border)",
                       background: mine ? accent : "transparent",
                       color: mine ? onAccent : "var(--text)",
                       fontFamily: "'DM Mono', monospace", fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase",
-                      opacity: open || mine ? 1 : 0.5,
+                      opacity: mine ? 1 : open && !spent ? 1 : 0.4,
                     }}
                   >
-                    {mine ? "Your vote" : open ? "Vote" : "Voting closed"}
+                    {mine ? "Your vote" : spent ? "Voted elsewhere" : open ? "Vote" : "Voting closed"}
                   </button>
                 </div>
               </article>
@@ -382,10 +396,12 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
           </div>
           <button
             onClick={() => startVote(watching)}
-            disabled={!open || (myVote === watching.id && !changeable)}
+            disabled={!open || (!!myVote && !changeable)}
             style={{ marginTop: 20, width: "100%", minHeight: 52, borderRadius: 6, border: 0, background: accent, color: onAccent, fontFamily: "'DM Mono', monospace", fontSize: 13, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer", opacity: open ? 1 : 0.5 }}
           >
-            {myVote === watching.id ? "Your vote" : open ? "Vote for this film" : "Voting closed"}
+            {myVote === watching.id ? "Your vote"
+              : myVote && !changeable ? "You have already voted"
+              : open ? "Vote for this film" : "Voting closed"}
           </button>
         </Overlay>
       )}
