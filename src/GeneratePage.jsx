@@ -11,7 +11,8 @@ import { humanFailure } from "./lib/genErrors.js";
 import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
-import { GEN_MODELS, DEFAULT_MODEL, welcomeShots } from "./lib/genModels.js";
+import { GEN_MODELS, DEFAULT_MODEL, welcomeShots, modelOf, snapDuration } from "./lib/genModels.js";
+import { saveDraft, loadDraft } from "./lib/genDraft.js";
 import { supabase } from "./lib/supabase.js";
 import { URL_FRESH_MS, signGenerationUrls } from "./lib/videoUrls.js";
 
@@ -75,11 +76,37 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
   const [imgPrompt, setImgPrompt] = useState("");
   const [imgModel, setImgModel] = useState("seedream-5.0");
   const [imgGenBusy, setImgGenBusy] = useState(false);
-  const [prompt, setPrompt] = useState("");
+  /*
+    The draft, restored.
+
+    Buying credits means leaving for Stripe, which tears down this component.
+    Without this, somebody who ran out of credits mid-prompt came back to an
+    empty box, having just paid for the credits to run the thing they had
+    written. The out-of-credits panel tells them the prompt is saved; this is
+    what makes that sentence true.
+
+    Read as initial state rather than in an effect, so the first paint already
+    has their words in it and nothing re-renders to put them there. A shot
+    handed over from another page always wins, because that is a choice the
+    person just made and a draft is only the last thing they happened to type.
+
+    The lazy initializer runs once, so localStorage is read once per mount
+    rather than on every render.
+  */
+  const [draft0] = useState(() => (genPrefill ? null : loadDraft()));
+  // A retired model or a length this model does not accept cannot reach the
+  // form: modelOf falls back to the default, snapDuration moves to the
+  // nearest allowed length, and an unsupported ratio is dropped. So a stale
+  // draft cannot put the form into a state the server would reject.
+  const draftModel = draft0 ? modelOf(draft0.model).key : DEFAULT_MODEL;
+
+  const [prompt, setPrompt] = useState(draft0?.prompt ?? "");
   // Was a second, hardcoded default that quietly disagreed with genModels.
-  const [model, setModel] = useState(DEFAULT_MODEL);
-  const [duration, setDuration] = useState(5);
-  const [aspect, setAspect] = useState("16:9");
+  const [model, setModel] = useState(draftModel);
+  const [duration, setDuration] = useState(() =>
+    draft0?.duration ? snapDuration(draftModel, draft0.duration) : 5);
+  const [aspect, setAspect] = useState(() =>
+    draft0?.aspect && modelOf(draftModel).ratios.includes(draft0.aspect) ? draft0.aspect : "16:9");
   const [vaultRefIds, setVaultRefIds] = useState([]);
   // A shot handed over from the Scene Breakdown page.
   useEffect(() => {
@@ -111,6 +138,12 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
     setGenPrefill?.(null);
     notify(genPrefill.prompt ? "Shot loaded — check the model and duration, then Generate." : "Model selected — write your prompt and Generate.");
   }, [genPrefill]);
+
+  // The draft, kept current as they work. saveDraft treats an empty prompt as
+  // no draft, so a successful generation clearing the box clears storage too.
+  useEffect(() => {
+    saveDraft({ prompt, model, duration, aspect });
+  }, [prompt, model, duration, aspect]);
 
   const specRef = useRef(null);
   const slotRef = useRef(null);

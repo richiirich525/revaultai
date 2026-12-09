@@ -201,6 +201,25 @@ export const CSS = `
   .back-btn { display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); cursor: pointer; transition: color 0.2s; padding: 24px 48px; } .back-btn:hover { color: var(--accent); }
   .notif { position: fixed; bottom: 32px; right: 32px; background: var(--bg3); border: 1px solid var(--accent); border-radius: 6px; padding: 14px 20px; font-size: 13px; color: var(--text); z-index: 999; animation: slideIn 0.3s ease; max-width: 340px; line-height: 1.5; }
   @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* The credit-purchase return banner. In the page flow rather than fixed, so
+     it cannot cover anything and does not need to time itself out. */
+  .rv-banner { display: flex; gap: 20px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
+    max-width: 680px; margin: 24px auto 0; padding: 18px 20px; background: var(--bg2);
+    border: 1px solid var(--border); border-left: 2px solid var(--accent); border-radius: 4px; }
+  .rv-banner-main { flex: 1 1 320px; min-width: 0; }
+  .rv-banner-title { font-size: 14px; color: var(--text); margin-bottom: 6px; }
+  .rv-banner-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .rv-banner-chip { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--border);
+    border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text); white-space: nowrap; }
+  .rv-banner-side { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .rv-banner-x { background: none; border: none; color: var(--muted); font-size: 20px; line-height: 1;
+    cursor: pointer; padding: 0 4px; }
+  .rv-banner-x:hover { color: var(--text); }
+  @media (max-width: 640px) {
+    .rv-banner { margin: 16px 16px 0; padding: 16px; }
+    .rv-banner-side { width: 100%; justify-content: space-between; }
+  }
   .empty-state { padding: 80px 48px; text-align: center; } .empty-text { font-size: 14px; color: var(--muted); }
   .spotlight-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-family: 'DM Mono', monospace; letter-spacing: 0.1em; cursor: pointer; color: var(--muted); text-transform: uppercase; } .spotlight-toggle.active { color: var(--accent); }
   .spotlight-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
