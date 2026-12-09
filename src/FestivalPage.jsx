@@ -324,7 +324,8 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
                   <div style={{ padding: "14px 14px 0" }}>
                     <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 400, margin: 0 }}>{f.title}</h2>
                     <div style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11, marginTop: 4 }}>
-                      {f.creator_name || "Unknown"}{run ? ` · ${run}` : ""}
+                      {/* Runtime lives on the poster chip, not here too. */}
+                      {f.creator_name || "Unknown"}
                     </div>
                   </div>
                 </div>
