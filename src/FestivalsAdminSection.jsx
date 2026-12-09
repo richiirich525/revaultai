@@ -38,6 +38,8 @@ export default function FestivalsAdminSection({ notify }) {
   const [form, setForm] = useState(EMPTY);
   const [openId, setOpenId] = useState(null);
   const [fin, setFin] = useState({ title: "", creator_name: "", external_url: "", poster_url: "", runtime_seconds: "" });
+  const [films, setFilms] = useState([]);
+  const [chosenFilm, setChosenFilm] = useState("");
 
   const call = useCallback(async (body) => {
     const token = await getSessionToken();
@@ -56,6 +58,8 @@ export default function FestivalsAdminSection({ notify }) {
       const d = await call({ action: "list" });
       if (!live.current) return;
       setFestivals(d.festivals); setFinalists(d.finalists); setTally(d.tally || {});
+      const f = await call({ action: "list_films" });
+      if (live.current) setFilms(f.films || []);
     } catch (err) { if (live.current) notify(err.message); }
     if (live.current) setLoading(false);
   }, [call, notify]);
@@ -90,9 +94,31 @@ export default function FestivalsAdminSection({ notify }) {
 
   function addFinalist(e) {
     e.preventDefault();
-    run({ action: "add_finalist", festival_id: openId, ...fin,
-          runtime_seconds: fin.runtime_seconds === "" ? null : Number(fin.runtime_seconds) },
-      () => setFin({ title: "", creator_name: "", external_url: "", poster_url: "", runtime_seconds: "" }));
+    /*
+      A finalist is one film or the other, never both: the database refuses a
+      row carrying a creation id and an external link together, because two
+      sources means two players and no answer about which one is the film.
+      Picking from the list therefore clears the link, and the title and
+      creator come from the film itself so they cannot drift from it.
+    */
+    const picked = chosenFilm ? films.find((f) => f.id === chosenFilm) : null;
+    const body = picked
+      ? {
+          action: "add_finalist", festival_id: openId,
+          creation_id: picked.id,
+          title: fin.title.trim() || picked.title,
+          creator_name: fin.creator_name.trim() || picked.creator,
+          poster_url: fin.poster_url.trim() || picked.poster || null,
+          runtime_seconds: fin.runtime_seconds === "" ? null : Number(fin.runtime_seconds),
+        }
+      : {
+          action: "add_finalist", festival_id: openId, ...fin,
+          runtime_seconds: fin.runtime_seconds === "" ? null : Number(fin.runtime_seconds),
+        };
+    run(body, () => {
+      setFin({ title: "", creator_name: "", external_url: "", poster_url: "", runtime_seconds: "" });
+      setChosenFilm("");
+    });
   }
 
   async function exportCsv(f) {
@@ -219,13 +245,31 @@ export default function FestivalsAdminSection({ notify }) {
                               onClick={() => run({ action: "remove_finalist", finalist_id: x.id })}>Remove</button>
                           </div>
                         ))}
-                        <form onSubmit={addFinalist} style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          {["title", "creator_name", "external_url", "poster_url", "runtime_seconds"].map((k) => (
-                            <input key={k} placeholder={k.replace(/_/g, " ")} value={fin[k]}
-                              onChange={(e) => setFin({ ...fin, [k]: e.target.value })}
-                              style={{ background: "var(--bg2)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4, padding: 6, fontFamily: "'DM Mono', monospace", fontSize: 11, width: k === "title" ? 180 : 140 }} />
-                          ))}
-                          <button className="btn-approve" type="submit" disabled={busy}>Add finalist</button>
+                        <form onSubmit={addFinalist} style={{ marginTop: 10 }}>
+                          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+                            <select value={chosenFilm} onChange={(e) => setChosenFilm(e.target.value)}
+                              style={{ background: "var(--bg2)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4, padding: 6, fontFamily: "'DM Mono', monospace", fontSize: 11, maxWidth: 320 }}>
+                              <option value="">Pick a RevaultAI film, or paste a link below</option>
+                              {films.map((f) => (
+                                <option key={f.id} value={f.id}>{f.title}{f.creator ? " · " + f.creator : ""}</option>
+                              ))}
+                            </select>
+                            {chosenFilm && (
+                              <button type="button" className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setChosenFilm("")}>Clear</button>
+                            )}
+                          </div>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            {["title", "creator_name", "external_url", "poster_url", "runtime_seconds"]
+                              .filter((k) => !(chosenFilm && k === "external_url"))
+                              .map((k) => (
+                                <input key={k}
+                                  placeholder={chosenFilm && (k === "title" || k === "creator_name") ? k.replace(/_/g, " ") + " (from the film)" : k.replace(/_/g, " ")}
+                                  value={fin[k]}
+                                  onChange={(e) => setFin({ ...fin, [k]: e.target.value })}
+                                  style={{ background: "var(--bg2)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4, padding: 6, fontFamily: "'DM Mono', monospace", fontSize: 11, width: k === "title" ? 180 : 140 }} />
+                              ))}
+                            <button className="btn-approve" type="submit" disabled={busy}>Add finalist</button>
+                          </div>
                         </form>
                       </div>
                     )}

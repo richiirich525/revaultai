@@ -81,6 +81,40 @@ export default async function handler(req, res) {
       return res.status(200).json({ festivals: festivals ?? [], finalists: finalists ?? [], tally });
     }
 
+    if (action === "list_films") {
+      /*
+        Read through the service role rather than the public film list.
+
+        fetchCreations filters internal accounts out, and the admin's own
+        films live on one of those, so the public list is precisely the list
+        that does not contain the films he wants to put in his own festival.
+        This is also the only way unapproved and pending films are selectable,
+        which matters when a festival is being built before its finalists have
+        been through review.
+      */
+      const { data, error } = await supabase
+        .from("creations")
+        .select("id, title, youtube_id, vimeo_id, thumbnail_image, hero_image, user_id, created_at")
+        .or("youtube_id.not.is.null,vimeo_id.not.is.null")
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (error) throw error;
+
+      const ids = [...new Set((data ?? []).map((c) => c.user_id).filter(Boolean))];
+      const { data: people } = await supabase
+        .from("profiles").select("id, display_name, username").in("id", ids);
+      const nameOf = Object.fromEntries((people ?? []).map((p) => [p.id, p.display_name || p.username || ""]));
+
+      return res.status(200).json({
+        films: (data ?? []).map((c) => ({
+          id: c.id,
+          title: c.title,
+          creator: nameOf[c.user_id] || "",
+          poster: c.thumbnail_image || c.hero_image || null,
+        })),
+      });
+    }
+
     if (action === "create_festival") {
       const b = req.body;
       const slug = clean(b.slug, 60);
