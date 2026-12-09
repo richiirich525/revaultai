@@ -13,6 +13,7 @@ import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
 import { GEN_MODELS, DEFAULT_MODEL, welcomeShots, modelOf, snapDuration } from "./lib/genModels.js";
 import { saveDraft, loadDraft } from "./lib/genDraft.js";
+import OutOfCredits from "./OutOfCredits.jsx";
 import { supabase } from "./lib/supabase.js";
 import { URL_FRESH_MS, signGenerationUrls } from "./lib/videoUrls.js";
 
@@ -139,6 +140,23 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
     notify(genPrefill.prompt ? "Shot loaded — check the model and duration, then Generate." : "Model selected — write your prompt and Generate.");
   }, [genPrefill]);
 
+  /*
+    The shot that cost more than the balance, held so the panel about it can
+    stay on screen. Set by the pre-flight below and by a 402 from the server,
+    cleared when the person dismisses it or when their balance covers the
+    shot, which is what makes it disappear by itself after a purchase.
+  */
+  const [shortBy, setShortBy] = useState(null);   // { cost, balance } or null
+  /*
+    Whether a shot has gone through in this session. Used for the quieter
+    version of the panel, which appears under the result when the balance will
+    not cover the same shot again. Gated on this rather than on the balance
+    alone, so somebody arriving with an empty wallet is not greeted by it
+    before they have done anything.
+  */
+  const [ranAShot, setRanAShot] = useState(false);
+  const [spentHidden, setSpentHidden] = useState(false);
+
   // The draft, kept current as they work. saveDraft treats an empty prompt as
   // no draft, so a successful generation clearing the box clears storage too.
   useEffect(() => {
@@ -212,6 +230,19 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
         body: JSON.stringify({ prompt: imgPrompt, model: imgModel }),
       });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 402) {
+        /*
+          Not the panel. It is built around a take: it offers a shorter clip
+          and counts how many more shots a pack buys, and neither sentence is
+          true of a one-credit still. So this says the number instead, which
+          the old message did not.
+        */
+        const imgCost = IMAGE_MODELS.find((m) => m.key === imgModel)?.credits ?? 1;
+        notify(`That image costs ${imgCost} credits and you have ${profile?.credits ?? 0}. Top up from the panel above.`);
+        refreshCredits();
+        setImgGenBusy(false);
+        return;
+      }
       if (!r.ok || !j.imageUrl) { notify(j.error || "Image generation failed."); setImgGenBusy(false); return; }
       setImageUrl(j.imageUrl);
       setImageName("Generated: " + imgPrompt.slice(0, 40));
@@ -458,6 +489,15 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
         body: JSON.stringify({ action, generationId: gen.id, ...extra }),
       });
       const j = await res.json().catch(() => ({}));
+      if (res.status === 402) {
+        // The same panel as a refused generation. An edit is billed in credits
+        // per second like everything else, so the arithmetic on it holds.
+        setShortBy({ cost, balance: profile?.credits ?? null });
+        refreshCredits();
+        notify(j.error || "Not enough credits for that edit.");
+        setEditing(null);
+        return;
+      }
       if (!res.ok) { notify(j.error || "Could not start edit."); setEditing(null); return; }
       notify(a.label + " started — it usually takes a few minutes.");
       setEditing(null);
@@ -614,7 +654,10 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
     // profile is not an empty wallet, and blocking on it costs a written prompt.
     if (profile && typeof profile.credits === "number" && profile.credits < COST) {
       track("generation_blocked", { reason: "insufficient_credits", model, cost: COST, balance: profile.credits });
-      notify(`Not enough credits. This shot costs ${COST} and you have ${profile.credits}. You can top up at the top of this page.`); return;
+      // A panel rather than a toast: this needs to still be here when they
+      // come back from Stripe, and it needs something to press.
+      setShortBy({ cost: COST, balance: profile.credits });
+      return;
     }
     setSubmitting(true);
     try {
@@ -630,11 +673,33 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
         // other failure SQL cannot see. A job that WAS submitted needs no
         // event: it is a row, with its own status.
         track("generation_refused", { model, duration, status: res.status, reason: String(j.error || "unknown").slice(0, 120) });
+        /*
+          402 is the server's own credit check, and it is the one that counts:
+          the pre-flight above reads a profile that may be seconds stale, and
+          two tabs generating at once will both pass it. Same panel, so the
+          answer looks the same wherever the refusal came from.
+        */
+        if (res.status === 402) {
+          /*
+            The profile in hand said there was enough, or the pre-flight would
+            have caught this. So it is stale: another tab spent the credits,
+            or a job that was still settling has now been billed. Re-read
+            before the panel does its arithmetic, and keep a toast for the
+            moment in between, because a refusal that shows nothing at all is
+            worse than a brief one that shows a sentence.
+          */
+          setShortBy({ cost: COST, balance: profile?.credits ?? null });
+          refreshCredits();
+          notify(j.error || "Not enough credits for this shot.");
+          setSubmitting(false);
+          return;
+        }
         notify(j.error || "Could not start generation.");
         setSubmitting(false);
         return;
       }
       continuesRef.current = null;
+      setRanAShot(true);
       notify("Generation started — it usually takes a few minutes.");
       setPrompt("");
       setImageUrl(null);
@@ -859,6 +924,45 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
                   balance {typeof profile?.credits === "number" ? profile.credits : "…"}
                 </span>
               </div>
+              {/*
+                The panel decides for itself whether there is a shortfall left
+                to talk about, and renders nothing when there is not. So this
+                does not repeat that test: it would be the second place the
+                rule is written, and the two would disagree the first time one
+                of them changed.
+              */}
+              {shortBy ? (
+                <OutOfCredits
+                  cost={shortBy.cost}
+                  balance={typeof profile?.credits === "number" ? profile.credits : shortBy.balance}
+                  model={model}
+                  seconds={duration}
+                  user={user}
+                  notify={notify}
+                  onDismiss={() => setShortBy(null)}
+                  onUseSeconds={(key, secs) => {
+                    setModel(key);
+                    setDuration(secs);
+                    setShortBy(null);
+                  }}
+                />
+              ) : ranAShot && !spentHidden && (
+                <OutOfCredits
+                  variant="spent"
+                  cost={COST}
+                  balance={typeof profile?.credits === "number" ? profile.credits : null}
+                  model={model}
+                  seconds={duration}
+                  user={user}
+                  notify={notify}
+                  onDismiss={() => setSpentHidden(true)}
+                  onUseSeconds={(key, secs) => {
+                    setModel(key);
+                    setDuration(secs);
+                    setSpentHidden(true);
+                  }}
+                />
+              )}
               <button className="gen-button" onClick={handleGenerate} disabled={submitting}>
                 {submitting ? "Starting..." : "Generate"}
               </button>

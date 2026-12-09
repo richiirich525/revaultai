@@ -109,3 +109,53 @@ export const WELCOME_CREDITS = 60;
 export function welcomeShots(seconds = 5) {
   return Math.floor(WELCOME_CREDITS / costOf(DEFAULT_MODEL, seconds));
 }
+
+/*
+  The model's name without its tagline. Labels read "HappyWan — 720p with
+  audio, up to 45s", which is right in a dropdown and wrong in a sentence.
+  This gives "HappyWan", so prose can name a model without swallowing its
+  description or an em-dash.
+*/
+export const shortLabel = (key) => modelOf(key).label.split("\u2014")[0].trim();
+
+/*
+  The best take somebody can still run on the credits they have.
+
+  Used by the out-of-credits panel to offer a way forward that costs nothing,
+  because somebody who is 30 credits short of a 45-second clip can almost
+  always still make a 10-second one, and telling them so is more useful than
+  three buttons that all ask for a card.
+
+  Their current model first, at the longest length it allows within the
+  balance, because that is the model they chose. Only if nothing on it fits
+  does this look elsewhere, and then at the cheapest model per second that
+  fits, which is the one most likely to leave them room to try twice.
+
+  Returns null when the balance cannot buy the shortest take of the cheapest
+  model, which is the only case where there is genuinely nothing to suggest.
+*/
+export function affordableTake(key, balance) {
+  if (!Number.isFinite(balance) || balance <= 0) return null;
+
+  const longestWithin = (m) => {
+    const fits = m.durations.filter((d) => costOf(m.key, d) <= balance);
+    return fits.length ? Math.max(...fits) : null;
+  };
+
+  const current = modelOf(key);
+  const onCurrent = longestWithin(current);
+  if (onCurrent !== null) {
+    return { key: current.key, seconds: onCurrent, cost: costOf(current.key, onCurrent) };
+  }
+
+  const options = GEN_MODELS
+    .map((m) => {
+      const seconds = longestWithin(m);
+      return seconds === null ? null : { key: m.key, seconds, cost: costOf(m.key, seconds), cps: m.costPerSecond };
+    })
+    .filter(Boolean);
+  if (!options.length) return null;
+
+  const cheapest = options.reduce((best, o) => (o.cps < best.cps ? o : best), options[0]);
+  return { key: cheapest.key, seconds: cheapest.seconds, cost: cheapest.cost };
+}
