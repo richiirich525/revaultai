@@ -185,9 +185,7 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
     setBusy(false);
   }
 
-  if (state === "loading") {
-    return <div className="page"><div className="empty-state"><div className="empty-text">Loading the festival...</div></div></div>;
-  }
+  if (state === "loading") return <FestivalSkeleton />;
   if (state === "missing") {
     return (
       <div className="page">
@@ -209,8 +207,18 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
   };
   const winner = tally && tally.length ? tally[0] : null;
 
+  const isDemo = festival.is_demo === true;
+
   return (
     <div className="page">
+      <style>{SHIMMER}</style>
+      {/*
+        The header sits inside the same section as the grid so their left
+        edges line up at every width. It used to be a bare element on .page,
+        which gave the title no horizontal padding while the grid below had
+        margins, and the mismatch was most obvious on a phone.
+      */}
+      <section className="section">
       <header style={{ borderBottom: "1px solid var(--border)", paddingBottom: 24, marginBottom: 32 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           {festival.host_logo_url && (
@@ -251,6 +259,7 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
           )}
         </div>
       </header>
+      </section>
 
       {festival.status === "results_revealed" && winner && (
         <section style={{ marginBottom: 40, padding: 24, border: `1px solid ${accent}`, borderRadius: 8, textAlign: "center" }}>
@@ -269,28 +278,57 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
 
       <section className="section">
         <div style={{ display: "grid", gap: 20, gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
-          {finalists.map((f) => {
+          {finalists.map((f, i) => {
             const creation = f.creation_id ? creations[f.creation_id] : null;
             const poster = f.poster_url || creation?.thumbnail_image || creation?.hero_image || null;
             const mine = myVote === f.id;
             const run = runtimeLabel(f.runtime_seconds);
             const showPct = tally && (festival.results_mode === "live" || festival.status === "results_revealed");
+            const open2 = () => setWatching(f);
             return (
-              <article key={f.id} style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", background: "var(--bg2)" }}>
-                <button
-                  onClick={() => setWatching(f)}
-                  aria-label={`Watch ${f.title}`}
-                  style={{ display: "block", width: "100%", padding: 0, border: 0, background: "#000", cursor: "pointer", aspectRatio: "16/9" }}
+              <article key={f.id} className="rev-card" style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", background: "var(--bg2)" }}>
+                {/*
+                  A div with role="button" rather than a real button, because a
+                  heading inside a button is invalid HTML and the card has to
+                  carry one for anybody reading the page by its structure.
+                  Enter and Space are wired by hand for the same reason: a div
+                  gets neither for free.
+
+                  The Vote control is deliberately a sibling and not a child.
+                  Nesting it would mean every vote also opened the player, and
+                  stopPropagation to undo that is a patch over the wrong shape.
+                */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="rev-open"
+                  onClick={open2}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open2(); }
+                  }}
+                  aria-label={`Watch ${f.title}${f.creator_name ? ", by " + f.creator_name : ""}${run ? ", " + run : ""}`}
                 >
-                  {poster
-                    ? <img src={poster} alt={`Poster for ${f.title}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                    : <span style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 12 }}>Watch</span>}
-                </button>
-                <div style={{ padding: 14 }}>
-                  <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 400, margin: 0 }}>{f.title}</h2>
-                  <div style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11, marginTop: 4 }}>
-                    {f.creator_name || "Unknown"}{run ? ` · ${run}` : ""}
+                  <div style={{ position: "relative" }}>
+                    <Poster src={poster} alt={`Poster for ${f.title}`} eager={i < 3} />
+                    {isDemo && (
+                      <span style={{ position: "absolute", top: 8, left: 8, background: "rgba(8,8,12,0.82)", color: "var(--text)", border: "1px solid var(--border)", padding: "3px 8px", borderRadius: 999, fontFamily: "'DM Mono', monospace", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+                        Sample
+                      </span>
+                    )}
+                    {run && (
+                      <span style={{ position: "absolute", bottom: 8, right: 8, background: "rgba(8,8,12,0.82)", color: "var(--text)", padding: "3px 7px", borderRadius: 4, fontFamily: "'DM Mono', monospace", fontSize: 11 }}>
+                        {run}
+                      </span>
+                    )}
                   </div>
+                  <div style={{ padding: "14px 14px 0" }}>
+                    <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 22, fontWeight: 400, margin: 0 }}>{f.title}</h2>
+                    <div style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11, marginTop: 4 }}>
+                      {f.creator_name || "Unknown"}{run ? ` · ${run}` : ""}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ padding: "0 14px 14px" }}>
 
                   {showPct && (
                     <div style={{ marginTop: 10 }} aria-label={`${pct(f.id)} percent of votes`}>
@@ -329,8 +367,18 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
       {watching && (
         <Overlay onClose={() => setWatching(null)} label={watching.title}>
           <Player finalist={watching} creation={watching.creation_id ? creations[watching.creation_id] : null} />
-          <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, fontWeight: 400, margin: "16px 0 4px" }}>{watching.title}</h2>
-          <div style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 12 }}>{watching.creator_name || ""}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "16px 0 4px", flexWrap: "wrap" }}>
+            <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 28, fontWeight: 400, margin: 0 }}>{watching.title}</h2>
+            {isDemo && (
+              <span style={{ background: "rgba(255,255,255,0.08)", color: "var(--text)", border: "1px solid var(--border)", padding: "3px 8px", borderRadius: 999, fontFamily: "'DM Mono', monospace", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+                Sample
+              </span>
+            )}
+          </div>
+          <div style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 12 }}>
+            {watching.creator_name || ""}
+            {runtimeLabel(watching.runtime_seconds) ? ` · ${runtimeLabel(watching.runtime_seconds)}` : ""}
+          </div>
           <button
             onClick={() => startVote(watching)}
             disabled={!open || (myVote === watching.id && !changeable)}
@@ -432,15 +480,45 @@ function Player({ finalist, creation }) {
       </div>
     );
   }
+  return <EmbedPlayer embed={embed} finalist={finalist} creation={creation} />;
+}
+
+/*
+  The iframe, with the poster held over it until it paints.
+
+  A YouTube or Vimeo embed is a black rectangle for the few hundred
+  milliseconds between the element existing and the host drawing anything, and
+  on a cinema wifi it is considerably longer than that. Showing the film's own
+  poster underneath, with a spinner, means the modal opens onto the film
+  rather than onto a hole. The iframe is only created when this component
+  mounts, which is when the modal opens, so nothing is fetched from a video
+  host for six films a visitor never watches.
+*/
+function EmbedPlayer({ embed, finalist, creation }) {
+  const [ready, setReady] = useState(false);
+  const poster = finalist.poster_url || creation?.thumbnail_image || creation?.hero_image || null;
+
   return (
-    <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", background: "#000", borderRadius: 6, overflow: "hidden" }}>
+    <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", background: "var(--bg2)", borderRadius: 6, overflow: "hidden" }}>
       <iframe
         src={embed.src}
         title={finalist.title}
         allow="autoplay; fullscreen; picture-in-picture"
         allowFullScreen
+        onLoad={() => setReady(true)}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
       />
+      {!ready && (
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          {poster
+            ? <img src={poster} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.55)" }} />
+            : <div className="rev-shim" style={{ width: "100%", height: "100%" }} />}
+          <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
+            <span className="rev-spin" style={{ width: 34, height: 34, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.25)", borderTopColor: "#fff", display: "block" }} />
+          </div>
+        </div>
+      )}
+      <span className="sr-only" role="status" aria-live="polite">{ready ? "Player ready" : "Loading the film"}</span>
     </div>
   );
 }
@@ -462,6 +540,108 @@ function Overlay({ children, onClose, label }) {
         </button>
         {children}
       </div>
+    </div>
+  );
+}
+
+/*
+  The shimmer, and why the skeleton is shaped like the page.
+
+  A festival link is opened from a phone in a cinema as the lights come up,
+  on whatever signal the building has. The old loading state was one line of
+  text, then six black squares, then pictures: three distinct layouts in about
+  two seconds, which reads as broken even when it is merely slow. This holds
+  the shape of the finished page from the first paint so nothing jumps.
+*/
+const SHIMMER = `
+@keyframes revShimmer { 0% { background-position: -420px 0 } 100% { background-position: 420px 0 } }
+.rev-shim {
+  background: linear-gradient(90deg, var(--bg2) 0%, rgba(255,255,255,0.045) 50%, var(--bg2) 100%);
+  background-size: 420px 100%;
+  animation: revShimmer 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .rev-shim { animation: none } }
+@keyframes revSpin { to { transform: rotate(360deg) } }
+.rev-spin { animation: revSpin 900ms linear infinite; }
+@media (prefers-reduced-motion: reduce) { .rev-spin { animation: none } }
+.rev-card { transition: border-color 140ms ease, transform 140ms ease; }
+.rev-card:hover { border-color: var(--muted); }
+.rev-open { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+.rev-open:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+`;
+
+function FestivalSkeleton() {
+  return (
+    <div className="page">
+      <style>{SHIMMER}</style>
+      <section className="section">
+        <div style={{ borderBottom: "1px solid var(--border)", paddingBottom: 24, marginBottom: 32 }}>
+          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+            <div className="rev-shim" style={{ width: 44, height: 44, borderRadius: 4 }} />
+            <div style={{ flex: 1 }}>
+              <div className="rev-shim" style={{ height: 34, width: "min(420px, 70%)", borderRadius: 4 }} />
+              <div className="rev-shim" style={{ height: 12, width: 180, borderRadius: 4, marginTop: 10 }} />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
+            <div className="rev-shim" style={{ height: 22, width: 110, borderRadius: 999 }} />
+            <div className="rev-shim" style={{ height: 22, width: 140, borderRadius: 999 }} />
+          </div>
+        </div>
+        <div style={{ display: "grid", gap: 20, gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", background: "var(--bg2)" }}>
+              <div className="rev-shim" style={{ aspectRatio: "16/9" }} />
+              <div style={{ padding: 14 }}>
+                <div className="rev-shim" style={{ height: 20, width: "70%", borderRadius: 4 }} />
+                <div className="rev-shim" style={{ height: 11, width: "45%", borderRadius: 4, marginTop: 8 }} />
+                <div className="rev-shim" style={{ height: 48, borderRadius: 6, marginTop: 12 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <span className="sr-only" role="status" aria-live="polite">Loading the festival</span>
+    </div>
+  );
+}
+
+/*
+  A poster that is never a black box.
+
+  The tile holds its own shimmer until the image reports it has decoded, then
+  the picture fades over the top. An image that fails leaves the shimmer
+  stopped rather than a hole, because a still rectangle reads as a film
+  without a poster, and a black one reads as a bug.
+*/
+function Poster({ src, alt, eager }) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", background: "var(--bg2)", overflow: "hidden" }}>
+      {!loaded && !failed && <div className="rev-shim" style={{ position: "absolute", inset: 0 }} />}
+      {src && !failed && (
+        <img
+          src={src}
+          alt={alt}
+          loading={eager ? "eager" : "lazy"}
+          fetchpriority={eager ? "high" : "low"}
+          decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          style={{
+            position: "absolute", inset: 0, width: "100%", height: "100%",
+            objectFit: "cover", display: "block",
+            opacity: loaded ? 1 : 0, transition: "opacity 260ms ease",
+          }}
+        />
+      )}
+      {failed && (
+        <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11 }}>
+          No poster
+        </div>
+      )}
     </div>
   );
 }

@@ -29,7 +29,17 @@
 
   <!-- Theme -->
   <meta name="theme-color" content="#0E0F14" />
-</head>
+    <!--
+      Video hosts, warmed before anything asks for them. A festival page opens
+      a player from a tap, and the TLS handshake to a host the browser has
+      never spoken to is most of the delay between the tap and the picture.
+    -->
+    <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin />
+    <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+    <link rel="preconnect" href="https://player.vimeo.com" crossorigin />
+    <link rel="preconnect" href="https://stream.mux.com" crossorigin />
+    <link rel="preconnect" href="https://image.mux.com" crossorigin />
+  </head>
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>

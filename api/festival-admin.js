@@ -1,3 +1,4 @@
+import Mux from "@mux/mux-node";
 import { createClient } from "@supabase/supabase-js";
 import { requireAdmin } from "./_requireAdmin.js";
 
@@ -224,6 +225,54 @@ export default async function handler(req, res) {
       const { error } = await supabase.from("festival_finalists").delete().eq("id", finalist_id);
       if (error) throw error;
       return res.status(200).json({ ok: true });
+    }
+
+    if (action === "fetch_runtimes") {
+      /*
+        Durations, read from the source rather than typed in.
+
+        A runtime is a fact about the file, so asking a person to key it in is
+        asking for a wrong one. Mux knows it exactly. YouTube does not say
+        through oEmbed, and the Data API needs a key this project does not
+        have, so those finalists keep whatever was entered by hand and are
+        reported back as skipped rather than silently left at null.
+      */
+      const { festival_id } = req.body;
+      if (!festival_id) return bad(res, "Which festival?");
+
+      const { data: finalists } = await supabase
+        .from("festival_finalists").select("id, title, creation_id, external_url, runtime_seconds")
+        .eq("festival_id", festival_id);
+
+      const ids = (finalists ?? []).map((f) => f.creation_id).filter(Boolean);
+      const { data: films } = ids.length
+        ? await supabase.from("creations").select("id, mux_playback_id").in("id", ids)
+        : { data: [] };
+      const muxOf = Object.fromEntries((films ?? []).map((c) => [c.id, c.mux_playback_id]));
+
+      const mux = new Mux({
+        tokenId: process.env.MUX_TOKEN_ID,
+        tokenSecret: process.env.MUX_TOKEN_SECRET,
+      });
+
+      const filled = [];
+      const skipped = [];
+      for (const f of finalists ?? []) {
+        const playbackId = f.creation_id ? muxOf[f.creation_id] : null;
+        if (!playbackId) { skipped.push({ title: f.title, why: "not a Mux film" }); continue; }
+        try {
+          const pb = await mux.video.playbackIds.retrieve(playbackId);
+          const assetId = pb.object?.id;
+          const asset = assetId ? await mux.video.assets.retrieve(assetId) : null;
+          const seconds = asset?.duration ? Math.round(asset.duration) : null;
+          if (!seconds) { skipped.push({ title: f.title, why: "Mux has no duration yet" }); continue; }
+          await supabase.from("festival_finalists").update({ runtime_seconds: seconds }).eq("id", f.id);
+          filled.push({ title: f.title, runtime: seconds });
+        } catch (err) {
+          skipped.push({ title: f.title, why: String(err?.message ?? err).slice(0, 120) });
+        }
+      }
+      return res.status(200).json({ filled, skipped });
     }
 
     if (action === "export_csv") {

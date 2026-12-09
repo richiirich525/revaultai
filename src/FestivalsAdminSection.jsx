@@ -222,6 +222,11 @@ export default function FestivalsAdminSection({ notify }) {
                       {f.status === "voting_closed" && !f.revealed_at && (
                         <button className="btn-approve" disabled={busy} onClick={() => run({ action: "set_status", festival_id: f.id, status: "results_revealed" })}>Reveal</button>
                       )}
+                      <button className="btn-ghost" style={{ fontSize: 11 }} disabled={busy}
+                        onClick={() => run({ action: "fetch_runtimes", festival_id: f.id },
+                          (d) => notify(`${(d.filled || []).length} runtimes read from Mux, ${(d.skipped || []).length} skipped.`))}>
+                        Runtimes
+                      </button>
                       <button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => exportCsv(f)}>CSV</button>
                       {f.is_demo && (
                         <button className="btn-ghost" style={{ fontSize: 11 }} disabled={busy}

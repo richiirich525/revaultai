@@ -15,6 +15,16 @@
       "source": "/favicon.ico",
       "destination": "/favicon-32.png",
       "permanent": true
+    },
+    {
+      "source": "/festival",
+      "destination": "/festivals",
+      "permanent": true
+    },
+    {
+      "source": "/festival/:slug",
+      "destination": "/festivals/:slug",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -48,6 +58,10 @@
     },
     {
       "source": "/casting/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/festivals",
       "destination": "/index.html"
     },
     {
