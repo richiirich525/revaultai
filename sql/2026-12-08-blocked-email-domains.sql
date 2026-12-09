@@ -43,7 +43,7 @@
           where t.tgrelid = 'auth.users'::regclass
             and t.tgname = 'reject_blocked_email_domain') as trigger_state;
 
-  Expect 7 and O. A trigger_state of D is disabled, null is absent.
+  Expect 24 and O. A trigger_state of D is disabled, null is absent.
 */
 
 create temp table if not exists mig_log (n int, step text, detail text) on commit drop;
@@ -79,9 +79,22 @@ begin
   -- Everything that could go wrong is inside this block, and anything that
   -- does go wrong lets the signup through. See the note at the top.
   begin
-    addr_domain := lower(split_part(coalesce(new.email, ''), '@', 2));
-    if addr_domain = '' then
+    -- Everything after the LAST @, not the second field. split_part(email,'@',2)
+    -- reads 'bar' out of "foo@bar"@euploading.com and so misses the real domain.
+    -- That address shape is rejected upstream today, but the list should not
+    -- depend on an upstream validator elsewhere staying as strict as it is now.
+    --
+    -- Done by reversing rather than with substring(... from '[^@]+' || chr(36)).
+    -- A regex end-anchor inside this body is a literal dollar sign, and the
+    -- Supabase SQL editor reads that as the start of a dollar-quoted string,
+    -- then reports the whole function as unterminated. The reverse/split/reverse
+    -- form has no dollar sign in it, and is cheaper besides.
+    if position('@' in coalesce(new.email, '')) = 0 then
       return new;   -- OAuth signups arrive without an address
+    end if;
+    addr_domain := lower(btrim(reverse(split_part(reverse(new.email), '@', 1))));
+    if addr_domain = '' then
+      return new;
     end if;
 
     select true into blocked
@@ -130,6 +143,31 @@ insert into public.blocked_email_domains (domain, reason) values
   ('mitsibishi.com', 'typo-squat of mitsubishi.com'),
   ('grokbot.com',    'bot mail host'),
   ('gmail.co',       'typo-squat of gmail.com')
+on conflict (domain) do nothing;
+
+-- Second wave, same evening. Guerrilla Mail rotates across a published family
+-- of domains, so blocking the one you happen to see is a game you lose every
+-- round. The whole family goes on at once. Both spellings: the canonical name
+-- carries two r's, and the single-r variants are registered typo-squats that
+-- behave the same way.
+insert into public.blocked_email_domains (domain, reason) values
+  ('guerrillamail.com',      'Guerrilla Mail, 2026-12-08'),
+  ('guerrillamail.net',      'Guerrilla Mail, 2026-12-08'),
+  ('guerrillamail.org',      'Guerrilla Mail, 2026-12-08'),
+  ('guerrillamail.biz',      'Guerrilla Mail, 2026-12-08'),
+  ('guerrillamail.de',       'Guerrilla Mail, 2026-12-08'),
+  ('guerrillamail.info',     'Guerrilla Mail, 2026-12-08'),
+  ('guerrillamailblock.com', 'Guerrilla Mail, 2026-12-08'),
+  ('sharklasers.com',        'Guerrilla Mail, same inboxes'),
+  ('grr.la',                 'Guerrilla Mail, same inboxes'),
+  ('pokemail.net',           'Guerrilla Mail, same inboxes'),
+  ('spam4.me',               'Guerrilla Mail, same inboxes'),
+  ('guerillamail.com',       'single-r variant'),
+  ('guerillamail.net',       'single-r variant'),
+  ('guerillamail.org',       'single-r variant'),
+  ('guerillamail.biz',       'single-r variant'),
+  ('guerillamail.de',        'single-r variant'),
+  ('guerillamail.info',      'single-r variant')
 on conflict (domain) do nothing;
 
 insert into mig_log
