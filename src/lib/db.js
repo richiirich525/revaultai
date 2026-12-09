@@ -22,6 +22,9 @@ export function rowToCreation(row) {
     video_url:       row.video_url,
     preview_video:   row.preview_video,
     mux_playback_id: row.mux_playback_id,
+    // Written only by the flip in api/mux-sign-premium. Tells the player
+    // whether this film needs a token before it can show anything.
+    mux_signed: row.mux_signed === true,
     mux_asset_id:    row.mux_asset_id,
     youtube_id:      row.youtube_id ?? null,
     vimeo_id:        row.vimeo_id ?? null,

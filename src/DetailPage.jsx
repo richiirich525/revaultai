@@ -36,6 +36,7 @@ export default function DetailPage({ id, creations, setCreations, user, profile,
   const [deleting, setDeleting] = useState(false);
   const [pinning, setPinning] = useState(false);
   const [playbackUrl, setPlaybackUrl] = useState(null);
+  const [muxTokens, setMuxTokens] = useState(null);
 
   // Fetch a signed, entitlement-checked playback URL for the film
   const unlockedForPlayback = creation && (!creation.is_premium || purchasedIds.has(creation.id));
@@ -57,6 +58,43 @@ export default function DetailPage({ id, creations, setCreations, user, profile,
     })();
     return () => { canceled = true; };
   }, [creation?.id, unlockedForPlayback]);
+
+  /*
+    Tokens for a signed Mux asset.
+
+    Only for films that are actually signed: a token handed to a public
+    playback id is refused, so asking for one everywhere would break the 23
+    films that are fine. Until the token lands the player is not rendered at
+    all and the poster shows instead, which matters because a Mux player given
+    a signed id and no token draws a black rectangle, and a black rectangle is
+    exactly the bug we spent this evening chasing.
+  */
+  useEffect(() => {
+    if (!creation?.id || !creation.mux_signed || !unlockedForPlayback) return;
+    const live = { current: true };
+    (async () => {
+      try {
+        const token = await getSessionToken();
+        const r = await fetch("/api/mux-token", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+          body: JSON.stringify({ creationId: creation.id }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (live.current && r.ok && j.tokens) setMuxTokens({ id: creation.id, tokens: j.tokens });
+      } catch { /* poster stays, which is the honest fallback */ }
+    })();
+    return () => { live.current = false; };
+  }, [creation?.id, creation?.mux_signed, unlockedForPlayback]);
+
+  /*
+    Tokens are kept with the id they were minted for, and read back only when
+    they match the film on screen. Clearing them in the effect instead would
+    be a setState in an effect body, and more to the point, between navigating
+    from one premium film to another there would be a moment where the second
+    film held the first one's token. Mux would refuse it and draw black.
+  */
+  const filmTokens = muxTokens && muxTokens.id === creation?.id ? muxTokens.tokens : null;
   
   useEffect(() => {
     const creatorId = creation?.user_id;
@@ -191,9 +229,12 @@ const purchaseLoading = creation.is_premium && !purchasesLoaded; const priceLabe
     Fixing that means signed playback policies on the Mux assets and tokens
     minted in get-video-url, which is a separate piece of work.
   */
-  creation.mux_playback_id && unlockedForPlayback ? (
+  creation.mux_playback_id && unlockedForPlayback && (!creation.mux_signed || filmTokens) ? (
     <MuxPlayer
       playbackId={creation.mux_playback_id}
+      playbackToken={filmTokens?.["playback-token"]}
+      thumbnailToken={filmTokens?.["thumbnail-token"]}
+      storyboardToken={filmTokens?.["storyboard-token"]}
       poster={posterImg}
       accentColor="#7c3aed"
       metadata={{ video_id: creation.id, video_title: creation.title }}
