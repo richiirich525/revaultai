@@ -47,6 +47,20 @@ export const FAL_PRICE_PER_SECOND = {
   "fal-ai/kling-video/v3/standard/text-to-video": 0.14,
   "fal-ai/kling-video/v3/standard/image-to-video": 0.14,
   "fal-ai/kling-video/o3/standard/reference-to-video": 0.14,
+  /*
+    HappyWan, Alibaba's successor to Wan 3, added 2026-12-09. Read from fal's
+    published pricing, not from the launch offer: it is 50% off until
+    2026-12-14 and these are the prices that apply from the 15th onward.
+    Setting rates against the discount would put every HappyWan take under
+    water the morning the offer ends.
+
+    $0.05 a second at 480p, $0.10 at 720p, $0.20 at 1080p. One endpoint serves
+    all three, so the figure here is the dearest of them and the per-resolution
+    truth lives in FAL_COST_BY_MODEL below.
+  */
+  "alibaba/happy-wan/text-to-video": 0.20,
+  "alibaba/happy-wan/image-to-video": 0.20,
+  "alibaba/happy-wan/reference-to-video": 0.20,
   "minimax/h3-max/text-to-video": 0.035,
   "minimax/h3-max/image-to-video": 0.035,
   "minimax/h3-max/reference-to-video": 0.05,
@@ -82,6 +96,16 @@ export const FAL_ENDPOINTS = {
     "minimax/h3-max/image-to-video",
     "minimax/h3-max/reference-to-video",
   ],
+  "happywan-480": [
+    "alibaba/happy-wan/text-to-video",
+    "alibaba/happy-wan/image-to-video",
+    "alibaba/happy-wan/reference-to-video",
+  ],
+  "happywan-1080": [
+    "alibaba/happy-wan/text-to-video",
+    "alibaba/happy-wan/image-to-video",
+    "alibaba/happy-wan/reference-to-video",
+  ],
   "minimax-h3": [
     "minimax/h3-max/text-to-video",
     "minimax/h3-max/image-to-video",
@@ -110,8 +134,27 @@ export const FAL_ENDPOINTS = {
   null means no endpoint of that model has been measured — not that it is
   free, and not that it is fine.
 */
+/*
+  Models whose price depends on the resolution asked for rather than on which
+  endpoint is called.
+
+  Everything else here is priced per endpoint, so taking the dearest price
+  across a model's endpoints is both correct and safely pessimistic. HappyWan
+  breaks that: one endpoint serves 480p, 720p and 1080p at $0.05, $0.10 and
+  $0.20 a second. Rolling it up by endpoint would judge the 480p model against
+  the 1080p price and declare a sound rate unprofitable.
+
+  These are overrides, not a replacement. A key absent from here still rolls
+  up from its endpoints exactly as before.
+*/
+const FAL_COST_BY_MODEL = {
+  "happywan-480": 0.05,
+  "happywan-1080": 0.20,
+};
+
 export const FAL_COST_PER_SECOND = Object.fromEntries(
   Object.entries(FAL_ENDPOINTS).map(([key, ids]) => {
+    if (key in FAL_COST_BY_MODEL) return [key, FAL_COST_BY_MODEL[key]];
     const known = ids.map((id) => FAL_PRICE_PER_SECOND[id]).filter((n) => typeof n === "number");
     return [key, known.length ? Math.max(...known) : null];
   }),

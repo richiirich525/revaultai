@@ -32,6 +32,12 @@ export const GEN_MODELS = [
   { key: "seedance-2.5-480", label: "Seedance 2.5 — Long take, draft (480p, up to 30s)", costPerSecond: 6, durations: [5, 10, 15, 30], ratios: ["16:9", "9:16", "1:1", "21:9"] },
   { key: "seedance-2.5", label: "Seedance 2.5 — Long take (720p, up to 30s)", costPerSecond: 12, durations: [5, 10, 15, 30], ratios: ["16:9", "9:16", "1:1", "21:9"] },
   { key: "veo-3.1", label: "Veo 3.1 — Native Audio", costPerSecond: 4, durations: [4, 6, 8], ratios: ["16:9", "9:16"] },
+  // HappyWan. Forty-five seconds in one pass with synchronized audio, which
+  // is longer than anything else here and the only long take with sound.
+  // At 480p a full 45 seconds costs 45 credits, so a new account's welcome
+  // grant buys one finished piece rather than four disconnected shots.
+  { key: "happywan-480", label: "HappyWan — Long take with audio (480p, up to 45s)", costPerSecond: 1, durations: [5, 10, 15, 30, 45], ratios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"] },
+  { key: "happywan-1080", label: "HappyWan — 1080p with audio, up to 45s", costPerSecond: 4, durations: [5, 10, 15, 30, 45], ratios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"] },
   // MiniMax H3 Max. Twelve references, and the only model here that will open
   // on an exact first frame without dropping them — so a chained shot keeps
   // its faces. Four extra aspect ratios, 4:3 and 3:4 among them.

@@ -144,6 +144,43 @@ const MODELS = {
     aspectIgnoredWithImage: true,
     extraInput: { resolution: '768P', prompt_expansion_mode: 'disabled' },
   },
+  /*
+    HappyWan, Alibaba's successor to Wan 3, on fal since 2026-12-07.
+
+    Two things here are not like the others and both would produce a 422:
+
+      resolution is lowercase. '1080p', not the '1080P' MiniMax wants.
+      the opening frame is start_image_url. There is no image_url field at
+      all, the same shape as Kling 4.0 and the same way to break it.
+
+    Both read off fal's published input schema rather than its marketing page.
+
+    audio is set explicitly rather than left to its default of true, because
+    the label promises audio and a default is somebody else's to change.
+
+    Rates are set against the full price, not the launch offer: it is 50% off
+    until 2026-12-14 and these have to still clear cost on the 15th.
+  */
+  'happywan-480': {
+    falId: 'alibaba/happy-wan/text-to-video',
+    imageFalId: 'alibaba/happy-wan/image-to-video',
+    startFrameParam: 'start_image_url',
+    endFrame: true,
+    creditsPerSecond: 1,
+    durationParam: { 5: 5, 10: 10, 15: 15, 30: 30, 45: 45 },
+    aspectRatios: ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    extraInput: { resolution: '480p', audio: true },
+  },
+  'happywan-1080': {
+    falId: 'alibaba/happy-wan/text-to-video',
+    imageFalId: 'alibaba/happy-wan/image-to-video',
+    startFrameParam: 'start_image_url',
+    endFrame: true,
+    creditsPerSecond: 4,
+    durationParam: { 5: 5, 10: 10, 15: 15, 30: 30, 45: 45 },
+    aspectRatios: ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    extraInput: { resolution: '1080p', audio: true },
+  },
   'minimax-h3-1080': {
     falId: 'minimax/h3-max/text-to-video',
     imageFalId: 'minimax/h3-max/image-to-video',
