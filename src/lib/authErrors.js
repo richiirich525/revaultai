@@ -37,6 +37,13 @@ const KNOWN = [
     text: `We could not create an account with that email address. If that looks wrong to you, email ${SUPPORT} and we will sort it out.`,
   },
   {
+    // Supabase's wording when the token is missing, spent or rejected by
+    // Cloudflare. "captcha protection: request disallowed" means nothing to
+    // a person trying to sign in.
+    match: /captcha/i,
+    text: "The verification step did not go through. Reload the page and try again, and if you use an ad blocker, allow challenges.cloudflare.com.",
+  },
+  {
     match: /rate limit/i,
     text: "Too many attempts in a short space of time. Wait a minute and try again.",
   },
