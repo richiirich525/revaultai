@@ -32,6 +32,21 @@ export function embedFor(finalist, creation) {
     return null;
   }
 
+  /*
+    Mux, for a finalist that is a RevaultAI film.
+
+    Originally left out on the grounds that a finalist is a film a host is
+    showing an audience rather than a purchase, so the signed premium path had
+    no business here. That was right about the signed path and wrong about Mux:
+    every film on the admin's own account is a Mux upload, so excluding it
+    excluded exactly the films a festival is most likely to want.
+
+    Nothing here is gated. A premium film is free to watch, as it always was;
+    what is paid for is the download, and a festival page offers no download.
+  */
+  if (creation?.mux_playback_id) {
+    return { kind: "mux", playbackId: creation.mux_playback_id, signed: creation.mux_signed === true };
+  }
   if (creation?.vimeo_id) {
     return {
       kind: "vimeo",

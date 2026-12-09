@@ -94,8 +94,8 @@ export default async function handler(req, res) {
       */
       const { data, error } = await supabase
         .from("creations")
-        .select("id, title, youtube_id, vimeo_id, thumbnail_image, hero_image, user_id, created_at")
-        .or("youtube_id.not.is.null,vimeo_id.not.is.null")
+        .select("id, title, youtube_id, vimeo_id, mux_playback_id, thumbnail_image, hero_image, user_id, created_at")
+        .or("youtube_id.not.is.null,vimeo_id.not.is.null,mux_playback_id.not.is.null")
         .order("created_at", { ascending: false })
         .limit(300);
       if (error) throw error;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import MuxPlayer from "@mux/mux-player-react";
 import { supabase } from "./lib/supabase.js";
 import { getSessionToken } from "./lib/session.js";
 import Turnstile from "./lib/Turnstile.jsx";
@@ -70,7 +71,7 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
       const ids = (fl ?? []).map((x) => x.creation_id).filter(Boolean);
       if (ids.length) {
         const { data: cr } = await supabase
-          .from("creations").select("id, title, youtube_id, vimeo_id, vimeo_hash, thumbnail_image, hero_image")
+          .from("creations").select("id, title, youtube_id, vimeo_id, vimeo_hash, mux_playback_id, mux_signed, thumbnail_image, hero_image")
           .in("id", ids);
         if (live.current) setCreations(Object.fromEntries((cr ?? []).map((c) => [c.id, c])));
       }
@@ -399,6 +400,31 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
 
 function Player({ finalist, creation }) {
   const embed = embedFor(finalist, creation);
+
+  if (embed?.kind === "mux") {
+    /*
+      A signed asset cannot play without a token and would draw a black
+      rectangle, so it is refused here with words instead. Nothing is signed
+      today; this is the guard for the day something is.
+    */
+    if (embed.signed) {
+      return (
+        <div style={{ aspectRatio: "16/9", background: "#000", display: "grid", placeItems: "center", color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 12, textAlign: "center", padding: 16 }}>
+          This film is not available to play on a festival page.
+        </div>
+      );
+    }
+    return (
+      <MuxPlayer
+        playbackId={embed.playbackId}
+        poster={finalist.poster_url || creation?.thumbnail_image || creation?.hero_image || undefined}
+        accentColor="#7c3aed"
+        metadata={{ video_id: finalist.id, video_title: finalist.title }}
+        style={{ width: "100%", aspectRatio: "16/9", borderRadius: 6, overflow: "hidden" }}
+      />
+    );
+  }
+
   if (!embed) {
     return (
       <div style={{ aspectRatio: "16/9", background: "#000", display: "grid", placeItems: "center", color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 12 }}>
