@@ -497,7 +497,7 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
     items.push(
       balance >= COST
         ? { s: "ok", t: "Credits", d: `${COST} needed, ${balance} available.` }
-        : { s: "bad", t: "Credits", d: `${COST} needed, ${balance} available. Top up on your Profile page.` }
+        : { s: "bad", t: "Credits", d: `${COST} needed, ${balance} available. Top up at the top of this page.` }
     );
 
     items.push(
