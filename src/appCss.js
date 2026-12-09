@@ -220,6 +220,45 @@ export const CSS = `
     .rv-banner { margin: 16px 16px 0; padding: 16px; }
     .rv-banner-side { width: 100%; justify-content: space-between; }
   }
+
+  /* The out-of-credits panel. In the page flow directly above Generate, so it
+     cannot cover the prompt and does not time itself out. */
+  .oc-panel { margin: 0 0 16px; padding: 20px; background: var(--bg2); border: 1px solid var(--border);
+    border-left: 2px solid var(--accent); border-radius: 4px; }
+  .oc-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+  .oc-title { font-size: 15px; color: var(--text); margin-bottom: 6px; }
+  .oc-sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .oc-x { background: none; border: none; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer;
+    padding: 0 4px; flex-shrink: 0; }
+  .oc-x:hover { color: var(--text); }
+  .oc-packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 16px; }
+  .oc-pack { display: flex; flex-direction: column; gap: 4px; padding: 14px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 4px; }
+  .oc-pack-credits { font-size: 13px; color: var(--text); }
+  .oc-pack-shots { font-size: 12px; color: var(--muted); }
+  .oc-pack-tag { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); }
+  /* Tighter than .btn-primary's default tracking, which wrapped "Buy Starter
+     for $5" onto two lines inside a third-of-680px card. */
+  .oc-pack-buy { margin-top: auto; width: 100%; font-size: 11px; padding: 10px 8px; letter-spacing: 0.05em; }
+  .oc-alt { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    padding: 12px 14px; background: var(--bg3); border: 1px solid var(--border); border-radius: 4px;
+    font-size: 13px; color: var(--text); line-height: 1.6; margin-bottom: 14px; }
+  /* The sentence takes the room that is left and the button keeps its own, so
+     the two sit on one line on a wide screen instead of the button being
+     pushed under a full-width line of text. */
+  .oc-alt-text { flex: 1 1 240px; min-width: 0; }
+  .oc-alt-btn { flex: 0 0 auto; background: none; border: 1px solid var(--accent); color: var(--accent);
+    border-radius: 3px; padding: 7px 12px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .oc-alt-btn:hover { background: var(--accent); color: var(--bg); }
+  .oc-fine { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .oc-fine + .oc-fine { margin-top: 5px; }
+  .oc-link { color: var(--accent); }
+  @media (max-width: 640px) {
+    .oc-packs { grid-template-columns: 1fr; }
+    .oc-alt { flex-direction: column; align-items: flex-start; }
+    .oc-alt-btn { width: 100%; }
+  }
   .empty-state { padding: 80px 48px; text-align: center; } .empty-text { font-size: 14px; color: var(--muted); }
   .spotlight-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-family: 'DM Mono', monospace; letter-spacing: 0.1em; cursor: pointer; color: var(--muted); text-transform: uppercase; } .spotlight-toggle.active { color: var(--accent); }
   .spotlight-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
