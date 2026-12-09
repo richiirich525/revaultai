@@ -11,6 +11,7 @@ Disallow: /takes
 Disallow: /projects
 Disallow: /specs
 Disallow: /finish
+Disallow: /festivals/demo
 Allow: /api/og
 Disallow: /api/
 

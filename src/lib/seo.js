@@ -186,6 +186,25 @@ export const PROMPT_MODEL_PAGES = MODELS.map((m) => ({
 // Pages that should never appear in search results. 
 export const NOINDEX = new Set(["settings", "admin", "set-password", "email-confirmed", "purchase-success", "feed", "generate", "search", "vault", "takes", "projects", "specs", "finish", "world"]);
 
+/*
+  Paths kept out of the index that NOINDEX cannot express.
+
+  NOINDEX is keyed by page name, and every festival is the page "festival", so
+  putting festivals in that set would hide the real ones too. The demo is the
+  only festival that should never be found: it is a public URL with voting
+  open on sample films, and a stranger arriving from a search result and
+  casting a vote in it is confusing for them and useless for us.
+
+  robots.txt carries the same rule, because this one is set by JavaScript
+  after the page loads and a crawler is not obliged to wait for that.
+*/
+const NOINDEX_PATHS = ["/festivals/demo"];
+
+function pathIsNoindex(path) {
+  const clean = String(path || "").replace(/\/+$/, "").toLowerCase();
+  return NOINDEX_PATHS.includes(clean);
+}
+
 import { POSTS } from "../blog/posts.js";
 import { receiptTitle, receiptSummary } from "./receiptCopy.js";
 
@@ -421,7 +440,7 @@ if (page === "blog") {
   setMeta("name", "twitter:image", image);
   setMeta("name", "twitter:url", canonical);
   setLink("canonical", canonical);
-  setRobots(!NOINDEX.has(page));
+  setRobots(!NOINDEX.has(page) && !pathIsNoindex(path));
   setVideoSchema(page === "detail" ? creation : null);
   setPostSchema(page === "blog-post" ? POSTS.find((p) => "/blog/" + p.slug === path) : null);
 }
