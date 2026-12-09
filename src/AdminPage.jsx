@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import FestivalsAdminSection from "./FestivalsAdminSection.jsx";
 import { supabase } from "./lib/supabase.js";
 import { fetchCreations, updateCreationStatus, updateCreationSpotlight } from "./lib/db.js";
 import { track } from "./lib/analytics.js";
@@ -358,6 +359,7 @@ export default function AdminPage({ creations, setCreations, notify }) {
     <div className="page">
       <div className="page-hdr"><div className="page-hdr-eyebrow">Internal</div><div className="page-hdr-title">Admin</div></div>
       <section className="section">
+        <FestivalsAdminSection notify={notify} />
         <div style={{ marginBottom: 64 }}>
           <div className="section-label">Pending Review</div>
           {pending.length === 0 ? <div style={{ color: "var(--muted)", fontSize: 13, padding: "24px 0", fontFamily: "'DM Mono', monospace" }}>No pending submissions.</div> : (
