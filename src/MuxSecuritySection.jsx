@@ -22,11 +22,11 @@ export default function MuxSecuritySection({ notify }) {
   const [report, setReport] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  async function run(apply) {
+  async function run(apply, route = "mux-unsign-premium") {
     setBusy(true);
     try {
       const token = await getSessionToken();
-      const res = await fetch("/api/mux-sign-premium", {
+      const res = await fetch("/api/" + route, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
         body: JSON.stringify(apply ? { apply: true } : {}),
@@ -35,9 +35,9 @@ export default function MuxSecuritySection({ notify }) {
       if (!res.ok) throw new Error(data.error || "That did not work.");
       setReport(data);
       if (apply) {
-        const n = (data.signed || []).length;
+        const n = (data.restored || data.signed || []).length;
         const f = (data.failed || []).length;
-        notify(`${n} film${n === 1 ? "" : "s"} secured${f ? `, ${f} failed` : ""}.`);
+        notify(`${n} film${n === 1 ? "" : "s"} done${f ? `, ${f} failed` : ""}.`);
       }
     } catch (err) { notify(err.message); }
     setBusy(false);
@@ -45,12 +45,12 @@ export default function MuxSecuritySection({ notify }) {
 
   return (
     <div style={{ marginBottom: 64 }}>
-      <div className="section-label">Premium Film Security</div>
+      <div className="section-label">Premium Film Playback</div>
       <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.7, maxWidth: 620 }}>
-        Every Mux asset here was created with a public playback policy, premium films
-        included, so the stream answers without a token and the playback id is in the
-        page source. This gives each premium film a signed playback id instead, after
-        which only a buyer or the creator can get one.
+        A premium film is free to watch. What is paid for is the download, which is
+        gated separately. On 2026-12-08 these films were briefly moved to signed Mux
+        playback, which stopped them playing for anyone who had not bought them. This
+        puts them back on public playback so everybody can watch again.
       </p>
       <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
         <button className="btn-ghost" disabled={busy} onClick={() => run(false)}>
@@ -58,7 +58,7 @@ export default function MuxSecuritySection({ notify }) {
         </button>
         <button className="btn-approve" disabled={busy || !report || report.dryRun === false}
           onClick={() => run(true)}>
-          Secure them for real
+          Restore public playback
         </button>
       </div>
 

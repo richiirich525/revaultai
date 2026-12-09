@@ -216,20 +216,20 @@ const purchaseLoading = creation.is_premium && !purchasesLoaded; const priceLabe
   </div>
 ) : hasVideo ? (
   /*
-    unlockedForPlayback, not just a playback id.
+    No entitlement check here, deliberately, and it is worth saying why
+    because it looks like a hole and is not one.
 
-    This branch used to be reached before entitlement was considered at all,
-    so every premium film rendered a working Mux player to anybody who opened
-    the page, directly above the copy inviting them to unlock it. All seven
-    premium films had a playback id, so all seven were free.
+    On RevaultAI a premium film is free to WATCH. What is paid for is the
+    DOWNLOAD, and that is gated in get-video-url. Gating the player as well,
+    which I did on 2026-12-08 after mistaking the design for a bug, took every
+    premium film off the site for everyone who had not already bought it, so
+    nobody could see the thing they were being invited to buy.
 
-    This closes the rendering half. It does NOT make the film private: the
-    playback id is still in the page source and stream.mux.com answers it with
-    200 and no token, so anyone who reads the source can still take the file.
-    Fixing that means signed playback policies on the Mux assets and tokens
-    minted in get-video-url, which is a separate piece of work.
+    The mux_signed branch stays because a signed asset genuinely cannot play
+    without a token, and leaving it would draw a black rectangle. Nothing is
+    signed now, so it is inert.
   */
-  creation.mux_playback_id && unlockedForPlayback && (!creation.mux_signed || filmTokens) ? (
+  creation.mux_playback_id && (!creation.mux_signed || filmTokens) ? (
     <MuxPlayer
       playbackId={creation.mux_playback_id}
       playbackToken={filmTokens?.["playback-token"]}
