@@ -29,6 +29,21 @@
       values ('example.com', 'why');
 
   Safe to run twice. Reports what it changed.
+
+  RUN THIS IN FOUR PIECES in the Supabase SQL editor, not as one script: the
+  table, then the function, then the trigger, then the seed. Pasted whole it
+  fails with "relation public.blocked_email_domains does not exist" on the
+  final insert, even though the table was created at the top. The editor does
+  not execute this the way psql does, and the symptom points at the wrong
+  statement, which cost twenty minutes on 2026-12-08. Verified afterward with:
+
+      select
+        (select count(*) from public.blocked_email_domains) as domains_listed,
+        (select t.tgenabled from pg_trigger t
+          where t.tgrelid = 'auth.users'::regclass
+            and t.tgname = 'reject_blocked_email_domain') as trigger_state;
+
+  Expect 7 and O. A trigger_state of D is disabled, null is absent.
 */
 
 create temp table if not exists mig_log (n int, step text, detail text) on commit drop;
