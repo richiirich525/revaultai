@@ -48,6 +48,7 @@ import FAQPage from "./FAQPage.jsx";
 import GuidelinesPage from "./GuidelinesPage.jsx";
 import LegalPage from "./LegalPage.jsx";
 import Notification from "./Notification.jsx";
+import CheckoutBanner from "./CheckoutBanner.jsx";
 import PremiumFilmsPage from "./PremiumFilmsPage.jsx";
 import PurchaseSuccessPage from "./PurchaseSuccessPage.jsx";
 import SetPasswordPage from "./SetPasswordPage.jsx";
@@ -219,7 +220,7 @@ if (session?.user) { identifyUser(session.user.id, session.user.email); } else {
 
   // Stripe can return a buyer to any page that sells packs, so this is read
   // here rather than in each of them.
-  useCheckoutReturn({ user, setProfile, notify });
+  const creditReturn = useCheckoutReturn({ user, setProfile, notify });
   useEffect(() => {
     function applyPath() {
       const path = window.location.pathname;
@@ -388,5 +389,5 @@ if (session?.user) { identifyUser(session.user.id, session.user.email); } else {
     }
   }
 
-  return (<><style>{CSS}</style><Nav setCreatorUser={setCreatorUser} activeProject={activeProject} page={page} setPage={setPage} user={user} profile={profile} onSignInClick={() => setAuthOpen(true)} onSignOut={handleSignOut} />{renderPage()}{authOpen && <AuthModal onClose={() => setAuthOpen(false)} notify={notify} initialTab={authTab} />}{notifMsg && <Notification key={notifMsg} msg={notifMsg} onClose={() => setNotifMsg(null)} />}<AskWidget setPage={setPage} /></>);
+  return (<><style>{CSS}</style><Nav setCreatorUser={setCreatorUser} activeProject={activeProject} page={page} setPage={setPage} user={user} profile={profile} onSignInClick={() => setAuthOpen(true)} onSignOut={handleSignOut} />{creditReturn.outcome === "success" && <CheckoutBanner credits={profile?.credits} onDismiss={creditReturn.dismiss} onGenerate={() => { creditReturn.dismiss(); setPage("generate"); }} />}{renderPage()}{authOpen && <AuthModal onClose={() => setAuthOpen(false)} notify={notify} initialTab={authTab} />}{notifMsg && <Notification key={notifMsg} msg={notifMsg} onClose={() => setNotifMsg(null)} />}<AskWidget setPage={setPage} /></>);
 }
