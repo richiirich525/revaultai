@@ -72,6 +72,22 @@ console.log("[mux-webhook] Looking for mux_asset_id:", assetId);
       preview_video:   previewUrl,
       hero_image:      thumbnailUrl,
       mux_asset_id:    assetId,
+      /*
+        The playback id, which this handler has had in its hand since line 51
+        and did not write until 2026-12-09.
+
+        It was used to build the thumbnail and preview URLs above and then
+        thrown away, so the only thing that ever stored it was api/mux-status,
+        which the browser polls while the creator waits. Close the tab before
+        Mux finishes and the film ends up with a poster and no player, for
+        good: the film page has no branch for an upload with no playback id,
+        so it draws the still and nothing else. That is what happened to
+        "Sute film" four minutes after it was uploaded.
+
+        api/backfill-playback-ids exists because of this. A repair tool for a
+        missing line.
+      */
+      mux_playback_id: playbackId,
     })
     .eq("mux_asset_id", assetId);
 

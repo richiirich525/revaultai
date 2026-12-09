@@ -52,7 +52,17 @@ export default function MuxSecuritySection({ notify }) {
         playback, which stopped them playing for anyone who had not bought them. This
         puts them back on public playback so everybody can watch again.
       </p>
+      <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.7, maxWidth: 620, marginTop: 14 }}>
+        Separately: a film uploaded while the creator closed the tab before Mux
+        finished processing ends up with a poster and no player, because the
+        webhook did not store its playback id. The webhook now does. Use this to
+        repair any film left in that state before the fix.
+      </p>
       <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
+        <button className="btn-ghost" disabled={busy}
+          onClick={() => run(true, "backfill-playback-ids")}>
+          Repair missing playback IDs
+        </button>
         <button className="btn-ghost" disabled={busy} onClick={() => run(false)}>
           {busy ? "Working..." : "Dry run"}
         </button>

@@ -1,5 +1,6 @@
 import Mux from "@mux/mux-node";
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "./_requireAdmin.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -12,12 +13,14 @@ export default async function handler(req, res) {
   );
 
   try {
-    // Admin gate: verify caller is the admin user
-    const token = (req.headers.authorization || "").replace("Bearer ", "");
-    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
-    if (authErr || !user || user.id !== "c9db1340-a5f3-4d53-a78a-10cac52a7755") {
-      return res.status(403).json({ error: "Not authorized" });
-    }
+    /*
+      The admin gate was a hardcoded user id, which is a fifteenth separate
+      spelling of "who is the admin" in this codebase and the only one keyed
+      on an id rather than an address. Nobody could tell by reading it whether
+      it still pointed at a live account.
+    */
+    const user = await requireAdmin(req, res, supabase);
+    if (!user) return;
 
     const mux = new Mux({
       tokenId: process.env.MUX_TOKEN_ID,
