@@ -23,17 +23,24 @@ import { createClient } from "@supabase/supabase-js";
 
   ABOUT THE RATE LIMITS
 
-  The per-IP number is deliberately enormous. Two hundred people in a cinema
-  on one wifi, all scanning the same QR code as the lights come up, share one
-  address, and a limit tuned for a lone attacker would turn away the entire
-  room. So the IP cap only exists to stop a machine hammering the endpoint,
-  and the real protection is per account: an account gets one vote, which the
-  index enforces, and ten attempts a minute, which is far more than a person
-  tapping a button needs and far less than a script wants.
+  The per-IP number is deliberately enormous. A full house on one wifi, all
+  scanning the same QR code as the lights come up, shares one address, and a
+  limit tuned for a lone attacker would turn away the entire room. The same
+  is true of a school: a class or an assembly signs in from a single address.
+  It was 120 until 2026-12-09, which was lower than the two hundred people
+  the paragraph above it described. The figure now assumes a 500 seat house
+  where everyone votes inside the same minute and some of them tap twice.
+
+  So the IP cap only exists to stop a machine hammering the endpoint, and the
+  real protection is per account: an account gets one vote, which the index
+  enforces, and ten attempts a minute, which is far more than a person
+  tapping a button needs and far less than a script wants. Raising this does
+  not widen the ballot, because the one-vote-per-account index is what makes
+  a vote unique, and it holds whatever the IP count says.
 */
 
 const PER_USER_PER_MINUTE = 10;
-const PER_IP_PER_MINUTE = 120;
+const PER_IP_PER_MINUTE = 1200;
 
 function callerIp(req) {
   const fwd = req.headers["x-forwarded-for"];
