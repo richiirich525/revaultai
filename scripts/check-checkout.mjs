@@ -24,6 +24,15 @@
 import { readFileSync } from "node:fs";
 
 const { planCheckoutReturn } = await import(new URL("../src/lib/checkoutParams.js", import.meta.url));
+
+// sessionStorage, for the pending-pack half below.
+const session = new Map();
+globalThis.window = { sessionStorage: {
+  getItem: (k) => (session.has(k) ? session.get(k) : null),
+  setItem: (k, v) => session.set(k, String(v)),
+  removeItem: (k) => session.delete(k),
+}};
+const { rememberPack, takePack, forgetPack } = await import(new URL("../src/lib/pendingPack.js", import.meta.url));
 // Read as text, not imported: this one reaches Supabase and cannot be loaded
 // outside Vite. Its shape is all this needs.
 const raw = readFileSync(new URL("../src/lib/checkoutReturn.js", import.meta.url), "utf8");
@@ -74,6 +83,40 @@ ok("the polling is not behind an early return on a missing user",
 ok("the polling gate names both the outcome and the user",
   /outcome !== "success" \|\| !user/.test(source));
 
+/*
+  The other half of the round trip: the pack somebody chose before they were
+  asked to make an account. Its one dangerous property is that it must not
+  resume twice, because a second resume sends a person to a payment page for
+  a decision they already acted on.
+*/
+rememberPack("creator");
+ok("a chosen pack is remembered", takePack() === "creator");
+ok("and reading it forgets it, so a resume cannot happen twice", takePack() === null);
+
+rememberPack("studio");
+forgetPack();
+ok("forgetPack drops it", takePack() === null);
+
+rememberPack("");
+ok("an empty pack key is not remembered", takePack() === null);
+rememberPack(null);
+ok("a missing pack key is not remembered", takePack() === null);
+
+rememberPack("starter");
+const pkey = [...session.keys()][0];
+const stale = JSON.parse(session.get(pkey));
+stale.at = Date.now() - 31 * 60 * 1000;
+session.set(pkey, JSON.stringify(stale));
+ok("a pack chosen over half an hour ago does not resume", takePack() === null);
+
+session.set(pkey, "{ not json");
+ok("unparseable storage does not resume", takePack() === null);
+
+globalThis.window = { get sessionStorage() { throw new Error("storage disabled"); } };
+let held = true;
+try { rememberPack("creator"); held = takePack() === null; } catch { held = false; }
+ok("storage that throws does not throw out of the purchase flow", held);
+
 if (problems.length) {
   console.error("check-checkout FAILED:");
   for (const p of problems) console.error("  - not true: " + p);
@@ -81,7 +124,8 @@ if (problems.length) {
 }
 
 console.log(
-  `check-checkout: ${checked} properties of the credit-purchase return hold, ` +
-  `including invented outcome values, unrelated query parameters surviving, ` +
-  `and the balance re-reads not sitting behind a missing user.`
+  `check-checkout: ${checked} properties of the credit purchase round trip hold, ` +
+  `including invented outcome values, unrelated query parameters surviving, the ` +
+  `balance re-reads not sitting behind a missing user, and a pending pack ` +
+  `resuming at most once.`
 );

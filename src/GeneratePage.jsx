@@ -11,7 +11,7 @@ import { humanFailure } from "./lib/genErrors.js";
 import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
-import { GEN_MODELS, DEFAULT_MODEL, welcomeShots, modelOf, snapDuration } from "./lib/genModels.js";
+import { GEN_MODELS, DEFAULT_MODEL, welcomeShots, modelOf, snapDuration, WELCOME_CREDITS } from "./lib/genModels.js";
 import { saveDraft, loadDraft } from "./lib/genDraft.js";
 import OutOfCredits from "./OutOfCredits.jsx";
 import { supabase } from "./lib/supabase.js";
@@ -22,7 +22,7 @@ import { URL_FRESH_MS, signGenerationUrls } from "./lib/videoUrls.js";
   Extracted from App.jsx.
 */
 
-export default function GeneratePage({ user, profile, notify, setPage, setGenSubmission, setProfile, genPrefill, setGenPrefill, setApPrefill, activeProject }) {
+export default function GeneratePage({ user, profile, notify, setPage, setGenSubmission, setProfile, genPrefill, setGenPrefill, setApPrefill, activeProject, openAuth }) {
   /*
     One named event when the tool is opened, so a creator who reaches it and
     leaves can be counted. This is not pageview capture: it is four hand-
@@ -732,7 +732,30 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
           </div>
         )}
         {!user ? (
-          <div className="empty-state"><div className="empty-text">Sign in to generate videos.</div></div>
+          /*
+            This used to be the sentence alone, with nothing to press, on the
+            page the homepage and the model pages all send people to. The
+            account is free and the credits arrive on opening this page, so
+            the button says so rather than asking them to sign in to find out.
+          */
+          <div className="empty-state">
+            <div className="empty-text" style={{ marginBottom: 18 }}>
+              {WELCOME_CREDITS} free credits when you open the generator. No card.
+            </div>
+            <button className="btn-primary" onClick={() => openAuth?.("signup")}>
+              Create free account
+            </button>
+            <div style={{ marginTop: 14, fontSize: 12, color: "var(--muted)" }}>
+              Already have one?{" "}
+              <button
+                onClick={() => openAuth?.("signin")}
+                style={{ background: "none", border: "none", color: "var(--accent)", cursor: "pointer",
+                         font: "inherit", padding: 0 }}
+              >
+                Sign in
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="gen-form">
             <div style={{ marginBottom: 12 }}>

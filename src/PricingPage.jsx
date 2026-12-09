@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CREDIT_PACKS, bestValuePack, creditCheckoutUrl, perCreditLabel, priceLabel, savingVsStarter } from "./lib/creditPacks.js";
 import { GEN_MODELS, costOf, snapDuration } from "./lib/genModels.js";
 import { WELCOME_CREDITS, welcomeShots } from "./lib/genModels.js";
+import { rememberPack, takePack } from "./lib/pendingPack.js";
 
 /*
   PricingPage — RevaultAI
@@ -31,7 +32,13 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
   const best = bestValuePack();
 
   async function buy(packKey) {
-    if (!user) { onSignInClick?.(); return; }
+    if (!user) {
+      // Keep the choice they just made, so signing up does not cost them the
+      // decision and make them find the pack again.
+      rememberPack(packKey);
+      onSignInClick?.();
+      return;
+    }
     setBuying(packKey);
     try {
       window.location.assign(await creditCheckoutUrl(packKey, user.id));
@@ -40,6 +47,32 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
       setBuying(null);
     }
   }
+
+  /*
+    Picking up after sign-in.
+
+    Runs when a user appears where there was none, which is exactly the moment
+    the modal closes on a successful sign-in. takePack clears as it reads, so
+    this can only fire once, and it will not fire at all for somebody who
+    confirmed an email in a new tab, because session storage does not travel
+    there. That is the right answer: a payment page nobody pressed for is a
+    worse surprise than an extra click.
+  */
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!user || resumed.current) return;
+    resumed.current = true;
+    const pack = takePack();
+    if (!pack) return;
+    // Out of the effect body rather than called from it: buy() sets state and
+    // then navigates away, and doing both synchronously inside an effect is
+    // the cascading-render pattern the linter objects to. A tick also lets
+    // the signed-in render settle before the browser leaves for Stripe.
+    const t = setTimeout(() => buy(pack), 0);
+    return () => clearTimeout(t);
+    // buy closes over user, which is what gates it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   // A worked example on the cheapest model, priced at the best pack, so the
   // headline number is one somebody can actually get.
@@ -101,7 +134,7 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
                   disabled={buying !== null}
                   style={{ marginTop: "auto", opacity: buying !== null ? 0.6 : 1 }}
                 >
-                  {buying === pack.key ? "Redirecting..." : user ? "Buy " + pack.label : "Sign in to buy"}
+                  {buying === pack.key ? "Redirecting..." : user ? "Buy " + pack.label : "Create account to buy"}
                 </button>
               </div>
             );
