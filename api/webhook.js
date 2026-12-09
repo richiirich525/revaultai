@@ -121,12 +121,30 @@ export default async function handler(req, res) {
 
       const creditsToAdd = parseInt(meta.credits, 10) || 0;
       if (creditsToAdd > 0) {
-        await supabase.rpc("add_credits", {
+        // rpc() resolves with { data, error } rather than throwing, so
+        // discarding this returns 200 to Stripe on a failed grant. Stripe then
+        // marks the event delivered and never retries, and somebody has paid
+        // and received nothing, with nothing written down anywhere.
+        //
+        // A 500 makes Stripe retry on its own backoff. That is safe because
+        // add_credits writes credit_transactions first and only moves the
+        // balance when that insert actually took a row, so a replay of the
+        // same checkout session grants once and no more.
+        const { error: grantError } = await supabase.rpc("add_credits", {
           p_user_id: user_id,
           p_amount: creditsToAdd,
           p_reason: "purchase",
           p_session_id: session.id,
         });
+        if (grantError) {
+          console.error("[webhook] add_credits failed", {
+            user_id,
+            session_id: session.id,
+            credits: creditsToAdd,
+            error: grantError.message || grantError,
+          });
+          return res.status(500).json({ error: "credit grant failed" });
+        }
       }
     } else if (creation_id && user_id) {
       const supabase = createClient(
