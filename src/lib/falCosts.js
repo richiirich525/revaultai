@@ -101,6 +101,11 @@ export const FAL_ENDPOINTS = {
     "alibaba/happy-wan/image-to-video",
     "alibaba/happy-wan/reference-to-video",
   ],
+  "happywan-720": [
+    "alibaba/happy-wan/text-to-video",
+    "alibaba/happy-wan/image-to-video",
+    "alibaba/happy-wan/reference-to-video",
+  ],
   "happywan-1080": [
     "alibaba/happy-wan/text-to-video",
     "alibaba/happy-wan/image-to-video",
@@ -146,9 +151,17 @@ export const FAL_ENDPOINTS = {
 
   These are overrides, not a replacement. A key absent from here still rolls
   up from its endpoints exactly as before.
+
+  PROVENANCE, which matters here more than usual. Every figure in the table
+  above was read from fal's pricing API by api/verify-models.js. The three
+  HappyWan figures were not: they come from fal's published prices on
+  2026-12-09, because the per-resolution price is not something a per-endpoint
+  pricing read can return. Run **Model ids** on the admin page to compare them
+  against a live read, and treat a disagreement as the live read being right.
 */
 const FAL_COST_BY_MODEL = {
   "happywan-480": 0.05,
+  "happywan-720": 0.10,
   "happywan-1080": 0.20,
 };
 

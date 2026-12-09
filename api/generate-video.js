@@ -171,6 +171,16 @@ const MODELS = {
     aspectRatios: ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
     extraInput: { resolution: '480p', audio: true },
   },
+  'happywan-720': {
+    falId: 'alibaba/happy-wan/text-to-video',
+    imageFalId: 'alibaba/happy-wan/image-to-video',
+    startFrameParam: 'start_image_url',
+    endFrame: true,
+    creditsPerSecond: 2,
+    durationParam: { 5: 5, 10: 10, 15: 15, 30: 30, 45: 45 },
+    aspectRatios: ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+    extraInput: { resolution: '720p', audio: true },
+  },
   'happywan-1080': {
     falId: 'alibaba/happy-wan/text-to-video',
     imageFalId: 'alibaba/happy-wan/image-to-video',
