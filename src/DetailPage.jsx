@@ -177,7 +177,21 @@ const purchaseLoading = creation.is_premium && !purchasesLoaded; const priceLabe
     />
   </div>
 ) : hasVideo ? (
-  creation.mux_playback_id ? (
+  /*
+    unlockedForPlayback, not just a playback id.
+
+    This branch used to be reached before entitlement was considered at all,
+    so every premium film rendered a working Mux player to anybody who opened
+    the page, directly above the copy inviting them to unlock it. All seven
+    premium films had a playback id, so all seven were free.
+
+    This closes the rendering half. It does NOT make the film private: the
+    playback id is still in the page source and stream.mux.com answers it with
+    200 and no token, so anyone who reads the source can still take the file.
+    Fixing that means signed playback policies on the Mux assets and tokens
+    minted in get-video-url, which is a separate piece of work.
+  */
+  creation.mux_playback_id && unlockedForPlayback ? (
     <MuxPlayer
       playbackId={creation.mux_playback_id}
       poster={posterImg}
