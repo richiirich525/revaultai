@@ -125,6 +125,21 @@ export default function AiVideoGeneratorPage({ setPage, user, onSignInClick }) {
               </div>
             ))}
           </div>
+          {/*
+            The packs were listed here with no way through to the page that
+            explains them, so somebody persuaded by this section had nowhere
+            to go but back.
+          */}
+          <p style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              onClick={() => setPage("pricing")}
+              style={{ background: "none", border: "none", color: "var(--accent)", cursor: "pointer",
+                       font: "inherit", padding: 0 }}
+            >
+              See what each pack makes &rarr;
+            </button>
+          </p>
         </section>
 
         <hr className="avg-rule" />

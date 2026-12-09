@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { CREDIT_PACKS, bestValuePack, creditCheckoutUrl, perCreditLabel, priceLabel, savingVsStarter } from "./lib/creditPacks.js";
-import { GEN_MODELS, costOf, snapDuration } from "./lib/genModels.js";
+import { CREDIT_PACKS, bestValuePack, centsPerCredit, creditCheckoutUrl, perCreditLabel, priceLabel, savingVsStarter } from "./lib/creditPacks.js";
+import { DEFAULT_MODEL, GEN_MODELS, costOf, modelOf, shortLabel, snapDuration } from "./lib/genModels.js";
 import { WELCOME_CREDITS, welcomeShots } from "./lib/genModels.js";
 import { rememberPack, takePack } from "./lib/pendingPack.js";
+import { track } from "./lib/analytics.js";
 
 /*
   PricingPage — RevaultAI
@@ -19,6 +20,9 @@ import { rememberPack, takePack } from "./lib/pendingPack.js";
   page is a number somebody typed twice.
 */
 
+// One address, matching the one the Terms and the Refund Policy already give.
+const SUPPORT = "rich@revaultai.com";
+
 const MONO = "'DM Mono', monospace";
 const SERIF = "'Cormorant Garamond', serif";
 const SYNE = "'Syne', sans-serif";
@@ -27,11 +31,16 @@ const label = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.2em", color: "
 const body = { fontFamily: MONO, fontSize: 12, color: "var(--muted)", lineHeight: 1.85 };
 const h2 = { fontFamily: SERIF, fontSize: 30, fontWeight: 300, color: "var(--text)", margin: "0 0 14px" };
 
-export default function PricingPage({ user, setPage, notify, onSignInClick }) {
+export default function PricingPage({ user, profile, setPage, notify, onSignInClick }) {
   const [buying, setBuying] = useState(null);
   const best = bestValuePack();
 
+  // One named event when the page is opened, the same hand-written kind the
+  // privacy policy describes. No automatic capture anywhere.
+  useEffect(() => { track("pricing_viewed", { signed_in: !!user }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+
   async function buy(packKey) {
+    track("pack_clicked", { pack: packKey, source: "pricing", signed_in: !!user });
     if (!user) {
       // Keep the choice they just made, so signing up does not cost them the
       // decision and make them find the pack again.
@@ -74,12 +83,56 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  // A worked example on the cheapest model, priced at the best pack, so the
-  // headline number is one somebody can actually get.
-  const cheapest = GEN_MODELS.reduce((a, m) => (m.costPerSecond < a.costPerSecond ? m : a), GEN_MODELS[0]);
-  const exampleSeconds = snapDuration(cheapest.key, 5);
-  const exampleCredits = costOf(cheapest.key, exampleSeconds);
-  const exampleCents = exampleCredits * (best.priceCents / best.credits);
+  /*
+    THE SHOWCASE TAKE
+
+    What a pack buys is stated in the longest thing the site can make, a
+    full-length clip with its own sound, because that is the output somebody
+    is weighing the price against. Everything here is derived: the model is
+    looked up by key, the length is the longest that model offers, and the
+    cost comes from costOf. Nothing on this page is a number somebody typed.
+
+    modelOf falls back to the default when a key is retired, so this page can
+    never quote a clip from a model that is no longer on sale. The sound claim
+    is made only when the fallback did not happen, because the default model
+    does not generate audio and the sentence would then be false.
+  */
+  const showcase = modelOf("happywan-480");
+  const showcaseIsHappyWan = showcase.key.startsWith("happywan");
+  const showcaseSeconds = Math.max(...showcase.durations);
+  const showcaseCredits = costOf(showcase.key, showcaseSeconds);
+
+  // The short take on the model the generator opens with, as a second line,
+  // because not everybody is buying for long clips.
+  const shortSeconds = snapDuration(DEFAULT_MODEL, 5);
+  const shortCredits = costOf(DEFAULT_MODEL, shortSeconds);
+
+  const money = (cents) => "$" + (cents / 100).toFixed(2);
+
+  /*
+    The two "what this buys" lines. Written as functions rather than inline in
+    the card so the singular reads properly: "1 clips of 45 seconds, about
+    $4.50 each" was what the first version of this said on the Starter pack,
+    and one of anything does not cost "about" a price "each".
+  */
+  const longClips = (pack) => Math.floor(pack.credits / showcaseCredits);
+  const sound = showcaseIsHappyWan ? " with sound" : "";
+
+  function longClipsLine(pack) {
+    const n = longClips(pack);
+    const each = money(showcaseCredits * centsPerCredit(pack));
+    return n === 1
+      ? `1 clip of ${showcaseSeconds} seconds${sound}, ${each}`
+      : `${n} clips of ${showcaseSeconds} seconds${sound}, about ${each} each`;
+  }
+
+  function shortShotsLine(pack) {
+    const n = Math.floor(pack.credits / shortCredits);
+    return `${n} ${n === 1 ? "shot" : "shots"} of ${shortSeconds} seconds on ${shortLabel(DEFAULT_MODEL)}`;
+  }
+
+  // A worked example in the same take, priced at the best pack.
+  const exampleCents = showcaseCredits * centsPerCredit(best);
 
   return (
     <div className="page">
@@ -88,7 +141,7 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
           Before any of this: open the generator and {WELCOME_CREDITS} credits are added to your account, enough for {welcomeShots()} five-second shots at 1080p. No card.
         </div>
       )}
-      <div style={{ maxWidth: 820, margin: "0 auto", padding: "80px 48px 96px" }}>
+      <div className="pricing-wrap">
 
         <div style={{ ...label, marginBottom: 12, cursor: "pointer" }} onClick={() => setPage("home")}>
           &larr; RevaultAI
@@ -109,6 +162,7 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
             return (
               <div
                 key={pack.key}
+                className={isBest ? "pricing-pack pricing-pack-best" : "pricing-pack"}
                 style={{
                   border: "1px solid " + (isBest ? "var(--accent)" : "var(--border)"),
                   background: "var(--bg2)", borderRadius: 8, padding: "26px 22px 22px",
@@ -127,6 +181,21 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
                   {perCreditLabel(pack)}
                   {saving > 0 && <><br />{saving}&#37; cheaper per credit than Starter</>}
                 </div>
+                {/*
+                  What the pack actually makes. Both lines are computed from
+                  creditPacks.js and genModels.js, so a price change or a new
+                  model corrects them rather than leaving them to go stale.
+                  A pack too small for a single long clip shows only the short
+                  line, rather than offering somebody nought of something.
+                */}
+                {longClips(pack) >= 1 && (
+                  <div style={{ fontFamily: MONO, fontSize: 11, color: "var(--text)", lineHeight: 1.6 }}>
+                    {longClipsLine(pack)}
+                  </div>
+                )}
+                <div style={{ fontFamily: MONO, fontSize: 10, color: "var(--muted)", lineHeight: 1.6 }}>
+                  {longClips(pack) >= 1 ? "or " : ""}{shortShotsLine(pack)}
+                </div>
                 <button
                   className={isBest ? "btn-primary" : "btn-ghost"}
                   type="button"
@@ -141,11 +210,31 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
           })}
         </div>
 
-        <div style={{ ...body, fontSize: 11, marginTop: 16 }}>
-          One-time purchase, charged through Stripe. Credits are deducted per second of
+        {/*
+          Everything a buyer needs at the moment they are deciding, directly
+          under the buttons rather than at the bottom of the page. Every claim
+          here is in the Terms and the Refund Policy already: nothing on this
+          page promises something the written policy does not.
+        */}
+        <div style={{ ...body, fontSize: 11, marginTop: 16, maxWidth: 620 }}>
+          One-time payment through Stripe. No subscription. Credits are deducted per second of
           output, and <strong style={{ color: "var(--text)", fontWeight: 400 }}>if a generation
-          fails the credits come straight back</strong>.
+          fails the credits come straight back</strong>. Bought credits by mistake and have not
+          spent any? Email us within 7 days for a refund, see our{" "}
+          <span style={{ color: "var(--accent)", cursor: "pointer" }} onClick={() => setPage("refunds")}>
+            Refund Policy
+          </span>.
         </div>
+
+        {/*
+          A signed-in buyer should not have to go and look up what they
+          already have before deciding what to add to it.
+        */}
+        {user && typeof profile?.credits === "number" && (
+          <div style={{ fontFamily: MONO, fontSize: 11, color: "var(--muted)", marginTop: 10 }}>
+            You have {profile.credits} credits on this account.
+          </div>
+        )}
 
         {/* ---------------- what a clip costs ---------------- */}
         <div style={{ borderTop: "1px solid var(--border)", marginTop: 64, paddingTop: 48 }}>
@@ -153,9 +242,9 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
           <h2 style={h2}>Priced by the model you pick</h2>
           <div style={{ ...body, maxWidth: 560, marginBottom: 28 }}>
             Faster models cost less per second, flagship models cost more. A{" "}
-            {exampleSeconds}-second clip on {cheapest.label.split(" — ")[0]} is{" "}
-            {exampleCredits} credits &mdash; about {Math.round(exampleCents)}&#162; on the{" "}
-            {best.label} pack.
+            {showcaseSeconds}-second clip{showcaseIsHappyWan ? " with sound" : ""} on{" "}
+            {shortLabel(showcase.key)}{showcaseIsHappyWan ? " (480p)" : ""} is{" "}
+            {showcaseCredits} credits, about {money(exampleCents)} on the {best.label} pack.
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -215,6 +304,58 @@ export default function PricingPage({ user, setPage, notify, onSignInClick }) {
             <span style={{ color: "var(--accent)", cursor: "pointer" }} onClick={() => setPage("refunds")}>
               Refund Policy
             </span>.
+          </div>
+        </div>
+
+        {/* ---------------- questions ---------------- */}
+        {/*
+          Four answers, each one a restatement of something already written in
+          the Terms or the Refund Policy. Nothing here is new policy, and in
+          particular there is no answer about credits expiring, because the
+          written terms do not say and a pricing page is not the place to
+          decide it.
+        */}
+        <div style={{ borderTop: "1px solid var(--border)", marginTop: 64, paddingTop: 48 }}>
+          <div style={{ ...label, marginBottom: 14 }}>Questions</div>
+          <h2 style={h2}>The short answers</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 620 }}>
+            {[
+              ["Is there a subscription?",
+               "No. Credits are bought once and nothing recurs. There is no plan to cancel."],
+              ["What if a generation fails?",
+               "The credits come straight back. The Refund Policy sets out the cases where that happens, the most important being a job that fails on our side or the provider's."],
+              ["Can I get a refund?",
+               "If you bought credits and have not spent any, email us within 7 days and we will refund the purchase. A generation that ran is not refundable, because the cost was already incurred on our side."],
+              ["Is tax added?",
+               "Prices are in U.S. dollars and exclude any tax we are required to collect."],
+            ].map(([q, a]) => (
+              <div key={q} style={{ borderTop: "1px solid var(--border)", padding: "16px 0" }}>
+                <div style={{ fontFamily: MONO, fontSize: 12, color: "var(--text)", marginBottom: 6 }}>{q}</div>
+                <div style={{ ...body, fontSize: 12, margin: 0 }}>{a}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ ...body, fontSize: 11, marginTop: 18 }}>
+            The full wording is in the{" "}
+            <span style={{ color: "var(--accent)", cursor: "pointer" }} onClick={() => setPage("terms")}>
+              Terms of Service
+            </span>{" "}
+            and the{" "}
+            <span style={{ color: "var(--accent)", cursor: "pointer" }} onClick={() => setPage("refunds")}>
+              Refund Policy
+            </span>, which are what actually govern a purchase.
+          </div>
+        </div>
+
+        {/* ---------------- classes ---------------- */}
+        <div style={{ borderTop: "1px solid var(--border)", marginTop: 64, paddingTop: 48 }}>
+          <div style={{ ...label, marginBottom: 14 }}>Teaching with it</div>
+          <h2 style={h2}>Buying for a class?</h2>
+          <div style={{ ...body, maxWidth: 560 }}>
+            Email{" "}
+            <a href={"mailto:" + SUPPORT} style={{ color: "var(--accent)" }}>{SUPPORT}</a>{" "}
+            with how many students and roughly what you want them making, and we will sort out
+            the credits between us. Students need their own accounts and must be 18 or older.
           </div>
         </div>
 

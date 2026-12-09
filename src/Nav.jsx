@@ -80,6 +80,7 @@ export default function Nav({ page, setPage, user, profile, onSignInClick, onSig
           )}
         </div>
 
+        <div className={"nav-link" + (page === "pricing" ? " active" : "")} onClick={() => setPage("pricing")}>Pricing</div>
         {!user && <div className={"nav-link" + (page === "become-creator" ? " active" : "")} onClick={() => setPage("become-creator")}>Join</div>}
       </div>
       <div className="nav-right">
@@ -91,6 +92,21 @@ export default function Nav({ page, setPage, user, profile, onSignInClick, onSig
             style={{ background: "none", border: "1px solid rgba(123,63,228,0.4)", borderRadius: 3, color: "var(--accent)", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", padding: "4px 10px", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
           >
             {activeProject.name}
+          </button>
+        )}
+        {/*
+          The balance, and the way to add to it. It was reachable only from
+          inside Settings and the generator, so somebody who ran low while
+          looking at anything else had to go and find where credits are sold.
+        */}
+        {user && typeof profile?.credits === "number" && (
+          <button
+            type="button"
+            onClick={() => setPage("pricing")}
+            title="Your credits. Click for pricing."
+            style={{ background: "none", border: "1px solid var(--border)", borderRadius: 3, color: "var(--muted)", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 9, letterSpacing: "0.14em", textTransform: "uppercase", padding: "4px 10px", whiteSpace: "nowrap" }}
+          >
+            {profile.credits} credits
           </button>
         )}
         <button
