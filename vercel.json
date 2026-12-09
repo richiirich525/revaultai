@@ -51,6 +51,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/festivals/(.*)",
+      "destination": "/index.html"
+    },
+    {
       "source": "/blog/(.*)",
       "destination": "/index.html"
     },
