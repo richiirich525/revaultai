@@ -20,6 +20,13 @@
 
 const NEW = [
   {
+    date: "2026-12-09",
+    title: "HappyWan",
+    body: "Forty-five seconds in a single take with synchronized sound, which is longer than anything else on the generator. At 480p a full forty-five seconds costs 45 credits, so your free credits cover one finished piece rather than four short clips.",
+    page: "generate",
+    cta: "Try the model",
+  },
+  {
     date: "2026-12-04",
     title: "60 free credits",
     body: "Open the generator and 60 credits are added to your account. That is four five-second shots at 1080p on the model the generator opens with, before you have entered a card or paid anything.",
