@@ -114,25 +114,28 @@ where u.created_at > now() - interval '48 hours';
 -- unusually good, and it can mean somebody is farming the welcome credits.
 
 
--- 6. MANY ACCOUNTS, ONE MACHINE
+-- 6. MANY ACCOUNTS, ONE MACHINE  --  NOT AVAILABLE, DO NOT REBUILD THIS
 -- --------------------------------------------------------------------------
--- Supabase logs an IP against each auth event. This is the strongest signal
--- available and also the least portable: the table is GoTrue's, not ours, and
--- its shape is theirs to change. If it errors, skip it, the others stand on
--- their own.
-select
-  ip_address,
-  count(*)        as events,
-  min(created_at) as first_seen,
-  max(created_at) as last_seen
-from auth.audit_log_entries
-where created_at > now() - interval '48 hours'
-  and payload ->> 'action' = 'user_signedup'
-group by 1
-having count(*) > 2
-order by events desc
-limit 25;
-
--- Healthy: an empty result, or a couple of 3s from shared office networks and
--- mobile carrier gateways, which do legitimately put many real people behind
--- one address. A single IP with 30 signups is one person.
+-- There is no IP-based check here, and the reason is worth writing down so
+-- that nobody spends an afternoon rediscovering it.
+--
+-- GoTrue has an auth.audit_log_entries table that records an IP against each
+-- auth event, and grouping signups by IP would be the single fastest way to
+-- spot one machine making many accounts. On this project that table is empty:
+--
+--     select count(*) from auth.audit_log_entries;   -->  0
+--
+-- Checked 2026-12-08, with 249 signups in the preceding 48 hours. Not pruned,
+-- not filtered, no rows at all and no oldest or newest timestamp.
+--
+-- This matters more than it looks. A query against an unpopulated table does
+-- not fail, it returns nothing, and nothing is indistinguishable from a clean
+-- bill of health. A version of this file shipped with that query in it would
+-- have reported "no suspicious IPs" every day forever, including on a day
+-- when one machine made four hundred accounts.
+--
+-- If an IP signal is ever genuinely needed, it has to be recorded by us at
+-- signup rather than read out of GoTrue's logs. Until then, query 2 is the
+-- decisive check and it needs no IP at all: Gmail alias collapse catches the
+-- one thing an attacker cannot hide, which is that their accounts have to
+-- deliver mail somewhere.
