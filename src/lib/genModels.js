@@ -92,12 +92,17 @@ export function costOf(key, seconds) {
 /*
   What a new account starts with, and what that actually buys.
 
-  WELCOME_CREDITS has to match the default on profiles.credits, which is the
-  real source: the signup trigger deliberately omits the column so the
-  database decides, and this constant exists only so the copy can say the
-  number out loud. Change one and change the other, in the same sitting.
+  WELCOME_CREDITS has to match WELCOME in api/claim-welcome-credits.js, which
+  is the real source: that route grants the credits when somebody first opens
+  the generator, and this constant exists only so the copy can say the number
+  out loud. scripts/check-welcome.mjs now reads both and fails the build if
+  they disagree, so this is no longer a thing to remember.
 
-      alter table public.profiles alter column credits set default <n>;
+  This paragraph used to name the default on profiles.credits as the source,
+  which was true until the grant moved out of signup on 2026-12-09. That
+  default is 0 now and grants nothing. A comment that names the wrong source
+  is worse than no comment, because the next person changes the wrong number
+  and the check tells them the site is lying without saying why.
 
   The shot count is computed rather than written down, because it depends on
   DEFAULT_MODEL and would quietly go wrong the next time that changes. At 60
