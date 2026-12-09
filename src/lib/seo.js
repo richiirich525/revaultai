@@ -190,13 +190,13 @@ export const NOINDEX = new Set(["settings", "admin", "set-password", "email-conf
   Paths kept out of the index that NOINDEX cannot express.
 
   NOINDEX is keyed by page name, and every festival is the page "festival", so
-  putting festivals in that set would hide the real ones too. The demo is the
-  only festival that should never be found: it is a public URL with voting
-  open on sample films, and a stranger arriving from a search result and
-  casting a vote in it is confusing for them and useless for us.
+  putting festivals in that set would hide the real ones too.
 
-  robots.txt carries the same rule, because this one is set by JavaScript
-  after the page loads and a crawler is not obliged to wait for that.
+  /festivals/demo stays listed here as a belt-and-braces entry alongside
+  robots.txt, but it is no longer the rule that matters: FestivalPage sets
+  noindex from the festival's own is_demo flag, so a preview built under any
+  slug is covered. A hardcoded path only ever covered the one demo that
+  existed when it was written.
 */
 const NOINDEX_PATHS = ["/festivals/demo"];
 

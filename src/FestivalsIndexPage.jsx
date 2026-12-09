@@ -24,7 +24,12 @@ export default function FestivalsIndexPage({ setPage, setFestivalSlug }) {
         .from("festivals")
         .select("slug, name, host_name, accent_color, description, status, voting_closes_at, is_demo")
         .order("created_at", { ascending: false });
-      if (live.current) setRows(data ?? []);
+      /*
+        Demos are reachable by their link and are not advertised. A preview
+        built for one organizer, carrying their name, should reach exactly the
+        person it was sent to and nobody browsing the site.
+      */
+      if (live.current) setRows((data ?? []).filter((f) => f.is_demo !== true));
     })();
     return () => { live.current = false; };
   }, []);

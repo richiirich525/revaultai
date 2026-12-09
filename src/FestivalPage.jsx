@@ -209,6 +209,21 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
 
   const isDemo = festival.is_demo === true;
 
+  /*
+    A demo festival keeps itself out of search, whatever it is called.
+
+    This used to be a hardcoded path in seo.js matching /festivals/demo and
+    nothing else, which was fine while there was one demo. The moment a
+    preview is built carrying a real organizer's name and branding, that rule
+    covers the wrong page: their name would be indexable on a site they have
+    not agreed to yet. The festival's own flag is the thing that knows.
+  */
+  if (typeof document !== "undefined" && isDemo) {
+    let tag = document.querySelector('meta[name="robots"]');
+    if (!tag) { tag = document.createElement("meta"); tag.setAttribute("name", "robots"); document.head.appendChild(tag); }
+    tag.setAttribute("content", "noindex, nofollow");
+  }
+
   return (
     <div className="page">
       <style>{SHIMMER}</style>
