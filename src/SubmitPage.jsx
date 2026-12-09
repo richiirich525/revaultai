@@ -5,7 +5,7 @@ import { fetchCreations, insertCreation } from "./lib/db.js";
 import { normalizeContactUrl } from "./lib/links.js";
 import { getSessionToken } from "./lib/session.js";
 import { supabase } from "./lib/supabase.js";
-import { fetchVimeoThumb, parseVimeoUrl, parseYouTubeId } from "./lib/videoLinks.js";
+import { fetchVimeoThumb, parseVimeoUrl, parseYouTubeId, youtubeEmbedBlocked } from "./lib/videoLinks.js";
 
 /*
   SubmitPage — RevaultAI
@@ -141,6 +141,13 @@ const linkRaw = form.youtubeUrl.trim();
     const ytId = linkRaw ? parseYouTubeId(linkRaw) : null;
     const vimeo = !ytId && linkRaw ? parseVimeoUrl(linkRaw) : null;
     if (linkRaw && !ytId && !vimeo) { notify("That doesn't look like a YouTube or Vimeo link."); return; }
+    // Asked before the film is accepted rather than discovered by a visitor
+    // weeks later. See youtubeEmbedBlocked: a null answer means we could not
+    // reach YouTube, which is not the creator's problem, so it passes.
+    if (ytId && (await youtubeEmbedBlocked(ytId)) === true) {
+      notify("YouTube will not let that video play on other sites. Turn on embedding in YouTube Studio under Settings, then try again.");
+      return;
+    }
     if (!ytId && !vimeo && !videoFile && !prefill?.videoUrl) { notify("Upload a film or link one from YouTube or Vimeo."); return; }
     setSubmitting(true);
     const autoApprove = profile?.auto_approve === true;
