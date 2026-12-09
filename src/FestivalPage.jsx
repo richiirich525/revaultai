@@ -129,7 +129,16 @@ export default function FestivalPage({ slug, user, notify, setPage, openAuth }) 
   function startVote(film) {
     if (!open) { notify("Voting is not open."); return; }
     if (!user) {
+      /*
+        Both halves, and they cover different journeys. Storage survives the
+        trip out to an inbox and back, which is a fresh page load. State
+        covers signing in through the modal right here, where the page never
+        unmounts and so never re-reads storage. Writing only the first one
+        meant the modal path silently did nothing, which is what happened on
+        2026-12-08 and is the single journey the demo is built around.
+      */
       rememberPendingVote(slug, film.id);
+      setPendingId(film.id);
       notify("Create an account to vote. It takes a moment and we will bring you right back.");
       openAuth("signup");
       return;
