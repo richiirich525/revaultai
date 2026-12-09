@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "./lib/supabase.js";
 import { WELCOME_CREDITS, welcomeShots } from "./lib/genModels.js";
+import { humanAuthError } from "./lib/authErrors.js";
 
 /*
   AuthModal — RevaultAI
@@ -18,9 +19,9 @@ export default function AuthModal({ onClose, notify, initialTab = "signin" }) {
   const [loading, setLoading] = useState(false); const [error, setError] = useState(null); const [success, setSuccess] = useState(null);
   const siteUrl = window.location.hostname === "localhost" ? window.location.origin : "https://revaultai.com";
   function reset() { setError(null); setSuccess(null); }
-  async function handleSignIn(e) { e.preventDefault(); reset(); setLoading(true); const { error: err } = await supabase.auth.signInWithPassword({ email, password }); setLoading(false); if (err) { setError(err.message); return; } notify("Welcome back to RevaultAI."); onClose(); }
-  async function handleSignUp(e) { e.preventDefault(); reset(); setLoading(true); const { error: err } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl}/email-confirmed` } }); setLoading(false); if (err) { setError(err.message); return; } setSuccess("Account created. Check your email to confirm."); }
-  async function handleForgotPassword(e) { e.preventDefault(); if (!email.trim()) { setError("Please enter your email address."); return; } reset(); setLoading(true); const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl}/set-password` }); setLoading(false); if (err) { setError(err.message); return; } setSuccess("Password reset email sent."); }
+  async function handleSignIn(e) { e.preventDefault(); reset(); setLoading(true); const { error: err } = await supabase.auth.signInWithPassword({ email, password }); setLoading(false); if (err) { setError(humanAuthError(err.message)); return; } notify("Welcome back to RevaultAI."); onClose(); }
+  async function handleSignUp(e) { e.preventDefault(); reset(); setLoading(true); const { error: err } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${siteUrl}/email-confirmed` } }); setLoading(false); if (err) { setError(humanAuthError(err.message)); return; } setSuccess("Account created. Check your email to confirm."); }
+  async function handleForgotPassword(e) { e.preventDefault(); if (!email.trim()) { setError("Please enter your email address."); return; } reset(); setLoading(true); const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl}/set-password` }); setLoading(false); if (err) { setError(humanAuthError(err.message)); return; } setSuccess("Password reset email sent."); }
   function handleOverlayClick(e) { if (e.target === e.currentTarget) onClose(); }
   return (
     <div className="auth-overlay" onClick={handleOverlayClick}>
