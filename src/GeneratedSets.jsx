@@ -198,7 +198,14 @@ export default function GeneratedSets({ user, activeProject, notify, selectedId,
             <button className="rs-btn" onClick={() => remove(s.id)}>Remove</button>
           </span>
         ))}
-        <button className="rs-btn" onClick={() => setOpen((o) => !o)}>{open ? "Cancel" : "+ Generate a set"}</button>
+        {/*
+          Paused rather than removed. The sets already made still play, and
+          the one constant in api/generate-set.js turns this back on.
+        */}
+        <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.6, maxWidth: 520 }}>
+          New sets are paused. World Labs is retiring the service that builds them on
+          January 8. Sets you have already made keep working.
+        </div>
       </div>
 
       {open && (
