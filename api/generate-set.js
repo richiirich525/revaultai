@@ -12,6 +12,29 @@ export const config = { maxDuration: 30 };
 const MODEL = "marble-1.1";
 const CREDITS = 35;
 
+/*
+  SET GENERATION IS CLOSED, 2026-12-09.
+
+  World Labs retires Marble and its API on 2027-01-08, so this would stop
+  working by itself in thirty days. It is closed now rather than then because
+  a feature that breaks in front of somebody mid-generation, after taking 35
+  credits, is a worse way to find out than a sentence that says it is paused.
+
+  The replacement, Atlas, was looked at and declined for now. It is a four
+  call asynchronous pipeline instead of one request, it costs about $5 a
+  world against the $1.26 this charged 35 credits to cover, and it is a beta
+  API from a company in the middle of being acquired. Six sets have ever been
+  made here, all by the owner, none since 2026-10-16. The rewrite does not
+  earn its fortnight.
+
+  WHAT IS DELIBERATELY LEFT ALONE. Everything that plays an existing set:
+  set-asset.js, CameraView.jsx, the viewer, Spark. Those sets keep working
+  from the R2 copies api/rescue-sets.js makes, and Spark reads SPZ from
+  anywhere. If single call splat generation gets cheap again, the hard part
+  is the viewer, and the viewer still works. Flip this one constant back.
+*/
+const GENERATION_OPEN = false;
+
 const MARBLE = "https://api.worldlabs.ai/marble/v1";
 // Vercel refuses request bodies over 4.5 MB, and a photo grows by a third
 // when it's sent as text — so the photo itself is capped well under that.
@@ -85,6 +108,12 @@ async function worldIdFor(operationId) {
 }
 
 export default async function handler(req, res) {
+  if (!GENERATION_OPEN) {
+    return res.status(410).json({
+      error: "Set generation is paused. The service behind it is being retired by its maker, and the sets you already have keep working.",
+    });
+  }
+
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {

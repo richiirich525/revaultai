@@ -44,6 +44,41 @@ export default async function handler(req, res) {
     const { data: row } = await supabase.from("sets").select("world_id, status").eq("id", id).maybeSingle();
     if (!row?.world_id || row.status !== "ready") return res.status(404).send("Set not ready");
 
+    /*
+      R2 first, World Labs second.
+
+      This route used to ask Marble for the file's address on every request,
+      which was fine until Marble acquired an end date. The API stops
+      answering on 2027-01-08, and since the address was never written down
+      anywhere, that is the day these sets become unreachable even though the
+      files survive on a CDN until February.
+
+      api/rescue-sets.js copies them to sets/<id>/<kind> in R2. No lookup is
+      needed to find a copy: the path is built from ids we already hold. So
+      this tries there first, and falls back to Marble while Marble lasts,
+      which also means the fallback quietly stops being used rather than
+      needing to be removed on a particular morning.
+    */
+    const base = (process.env.R2_PUBLIC_URL ?? "").replace(/\/$/, "");
+    if (base) {
+      const copy = `${base}/sets/${encodeURIComponent(id)}/${k}`;
+      const head = await fetch(copy, { method: "HEAD" }).catch(() => null);
+      if (head?.ok) {
+        if (req.method === "HEAD") {
+          res.setHeader("Content-Type", head.headers.get("content-type") || kind.type);
+          return res.status(200).end();
+        }
+        const saved = await fetch(copy);
+        if (saved.ok && saved.body) {
+          res.setHeader("Content-Type", saved.headers.get("content-type") || kind.type);
+          const savedLen = saved.headers.get("content-length");
+          if (savedLen) res.setHeader("Content-Length", savedLen);
+          res.setHeader("Cache-Control", "private, max-age=3600");
+          return Readable.fromWeb(saved.body).pipe(res);
+        }
+      }
+    }
+
     const w = await fetch(`${MARBLE}/worlds/${row.world_id}`, {
       headers: { "WLT-Api-Key": process.env.WORLDLABS_API_KEY },
     });
