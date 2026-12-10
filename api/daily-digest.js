@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
+import { probeAnthropic, summarizeGenerations } from "./_providerHealth.js";
 
 /*
   daily-digest — RevaultAI
@@ -72,6 +73,22 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Digest query failed" });
     }
 
+    /*
+      Provider health. Both failures of 2026-12-09 were silent: a balance ran
+      out and the only thing that noticed was a person using the site. These
+      two reads are what makes the next one arrive by email instead.
+    */
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: genRows } = await supabase
+      .from("generations").select("status, error_message").gte("created_at", since)
+      // Capped deliberately. Supabase would cut this off at its own default
+      // anyway, and a day with more than 2000 generations is a day where the
+      // headline is the volume rather than the failure rate.
+      .limit(2000);
+    const gen = summarizeGenerations(genRows ?? []);
+    const probes = await probeAnthropic({ key: process.env.ANTHROPIC_API_KEY });
+    const anthropicDown = probes.filter((p) => !p.ok);
+
     const aliases = d.alias_hits ?? [];
     const domains = d.top_domains ?? [];
     const fresh = d.new_domains ?? [];
@@ -82,7 +99,11 @@ export default async function handler(req, res) {
       like abuse, then the plain number.
     */
     const headline =
-      d.credits_sold > 0
+      anthropicDown.length
+        ? `${anthropicDown.length === probes.length ? "Anthropic is not answering" : "A model is not answering"}`
+        : gen.balance > 0
+        ? `The generator is refusing jobs: ${gen.balance} blocked on the fal balance`
+        : d.credits_sold > 0
         ? `${d.purchases} purchase${d.purchases === 1 ? "" : "s"}, ${d.credits_sold} credits sold`
         : aliases.length > 0
           ? `${aliases.length} inbox${aliases.length === 1 ? "" : "es"} holding more than one account`
@@ -96,12 +117,35 @@ export default async function handler(req, res) {
       <h1 style="font-size:22px;font-weight:300;margin:0 0 4px;color:${INK};">${esc(headline)}</h1>
       <div style="color:#9B98AD;font-size:12px;margin-bottom:28px;">in the last 24 hours</div>
 
+      ${
+        anthropicDown.length || gen.balance > 0
+          ? `<div style="border-left:3px solid #F87171;padding:12px 16px;margin-bottom:24px;background:#17121A;">
+              <div style="color:#F87171;font-size:13px;font-weight:600;margin-bottom:8px;">Providers</div>
+              <div style="color:#9B98AD;font-size:13px;line-height:1.7;">
+                ${anthropicDown.map((p) => `Anthropic, ${esc(p.model)}: ${esc(p.detail || ("HTTP " + p.status))}`).join("<br>")}
+                ${anthropicDown.length && gen.balance ? "<br>" : ""}
+                ${gen.balance ? `fal refused ${esc(gen.balance)} job${gen.balance === 1 ? "" : "s"} on the balance in the last 24 hours.` : ""}
+              </div>
+            </div>`
+          : `<div style="border-left:3px solid #3FA66A;padding:12px 16px;margin-bottom:24px;background:#101713;">
+              <div style="color:#3FA66A;font-size:13px;">
+                Anthropic answered on ${esc(probes.length)} model${probes.length === 1 ? "" : "s"}.
+                ${gen.failed ? `fal failed ${esc(gen.failed)} of ${esc(gen.total)} jobs, none on the balance.` : "No fal job failed on the balance."}
+              </div>
+              <div style="color:#6E6B80;font-size:11px;margin-top:6px;line-height:1.5;">
+                The fal line looks backwards at what already failed. It cannot
+                tell you the balance is about to run out.
+              </div>
+            </div>`
+      }
+
       <table style="width:100%;border-collapse:collapse;margin-bottom:28px;">
         ${row("Signups", d.signups)}
         ${row("Confirmed", d.confirmed, `${d.pct_confirmed}%`)}
         ${row("Generated something", d.activated, `${d.pct_activated}%`)}
         ${row("Credits spent", d.credits_spent)}
         ${row("Purchases", d.purchases, d.credits_sold ? `${d.credits_sold} credits` : "")}
+        ${row("Generations", `${gen.completed} done`, gen.failed ? `${gen.failed} failed` : "none failed")}
       </table>
 
       ${
@@ -153,7 +197,9 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Send failed" });
     }
 
-    return res.status(200).json({ sent: true, headline });
+    // Returned as well as emailed, so this can be curled when something looks
+    // wrong rather than waiting for tomorrow morning.
+    return res.status(200).json({ sent: true, headline, providers: { anthropic: probes, fal: gen } });
   } catch (err) {
     console.error("[daily-digest] error:", err);
     return res.status(500).json({ error: "Digest failed" });
