@@ -61,8 +61,23 @@ export const FAL_PRICE_PER_SECOND = {
   "alibaba/happy-wan/text-to-video": 0.20,
   "alibaba/happy-wan/image-to-video": 0.20,
   "alibaba/happy-wan/reference-to-video": 0.20,
-  "minimax/h3-max/text-to-video": 0.035,
-  "minimax/h3-max/image-to-video": 0.035,
+  /*
+    Drift, caught by api/verify-models.js on 2026-12-09 and corrected here.
+    Both of these were recorded at $0.035 on 2026-11-11 and fal now charges
+    $0.05. That is a 43 percent rise on the endpoints behind the DEFAULT
+    model, and nothing but the Model ids run would have said so.
+
+    NOTE, UNRESOLVED. fal's pricing API returns one figure per endpoint, and
+    all three MiniMax tiers are served from these same ids with the
+    resolution passed as input. A tool-scout report of the same date claims
+    fal's model page lists $0.05, $0.08 and $0.16 for 480p, 768p and 1080p.
+    If that is right, the figure below is the 480p rate and the 1080p default
+    model costs three times it. This is exactly the shape of the HappyWan
+    problem solved by FAL_COST_BY_MODEL further down, and it cannot be
+    settled by the pricing API: it needs a read of the model page.
+  */
+  "minimax/h3-max/text-to-video": 0.05,
+  "minimax/h3-max/image-to-video": 0.05,
   "minimax/h3-max/reference-to-video": 0.05,
   "fal-ai/veo3.1/fast": 0.15,
   "fal-ai/veo3.1/fast/image-to-video": 0.15,
