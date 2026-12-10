@@ -11,7 +11,7 @@ import { humanFailure } from "./lib/genErrors.js";
 import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
-import { GEN_MODELS, DEFAULT_MODEL, welcomeShots } from "./lib/genModels.js";
+import { GEN_MODELS, DEFAULT_MODEL, welcomeShots, WELCOME_CREDITS } from "./lib/genModels.js";
 import { supabase } from "./lib/supabase.js";
 import { URL_FRESH_MS, signGenerationUrls } from "./lib/videoUrls.js";
 
@@ -60,7 +60,19 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
           headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         });
         const j = await r.json().catch(() => ({}));
-        if (!live.current || !j.granted) return;
+        if (!live.current) return;
+        if (j.reason === "held") {
+          /*
+            The account confirmed its own email faster than a person can, so
+            the grant waits an hour. Say when, not why: somebody caught by
+            this needs to know their credits are coming and roughly when, and
+            the handful of real people it catches are better served by a time
+            than by an explanation of a rule they did not break on purpose.
+          */
+          notify(`Your ${WELCOME_CREDITS} free credits are on the way. They will be on your balance in about ${j.minutes} ${j.minutes === 1 ? "minute" : "minutes"}.`);
+          return;
+        }
+        if (!j.granted) return;
         setProfile((prev) => (prev ? { ...prev, credits: j.credits } : prev));
         notify(`${j.credits} credits added. That is ${welcomeShots()} five-second shots at 1080p, on us.`);
       } catch { /* the balance simply stays as it was */ }
