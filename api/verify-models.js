@@ -60,11 +60,29 @@ const ENDPOINTS = [
   ["minimax/h3-max/reference-to-video",               "minimax-h3 reference"],
   ["kling/v4/text-to-video",                          "kling-4.0 falId"],
   ["kling/v4/image-to-video",                         "kling-4.0 imageFalId"],
-  ["fal-ai/veo3.1/fast",                              "veo-3.1 (bare path)"],
-  ["fal-ai/veo3.1/fast/text-to-video",                "veo-3.1 falId"],
+  ["fal-ai/veo3.1/fast",                              "veo-3.1 falId (bare path, the one in use)"],
+  /*
+    Kept, but renamed. generate-video.js stopped using this id when it was
+    found to 404; the bare path above is the real falId now. The label here
+    still said "veo-3.1 falId", so every run reported a wrong id for a path
+    the code does not call, and the one real broken id in the same list
+    (seedream) sat next to it looking equally alarming. A checker that cries
+    wolf on a known-dead id teaches you to skim its output.
+
+    Still probed, because "the suffix is still dead" is worth knowing: if fal
+    ever adds it, the comment in generate-video.js becomes wrong.
+  */
+  ["fal-ai/veo3.1/fast/text-to-video",                "veo-3.1 retired suffix, expected to 404"],
   ["fal-ai/veo3.1/fast/image-to-video",               "veo-3.1 imageFalId"],
   ["fal-ai/veo3.1/fast/reference-to-video",           "veo-3.1 reference"],
-  ["fal-ai/bytedance/seedream/v5/text-to-image",      "seedream-5.0 image"],
+  ["fal-ai/bytedance/seedream/v5/text-to-image",      "seedream-5.0 image (IN USE, confirmed broken 2026-12-09)"],
+  /*
+    Candidates for the replacement, listed here so the next run proves which
+    of them fal actually serves before anything points production at one.
+    Neither is called by any code yet.
+  */
+  ["fal-ai/bytedance/seedream/v5/lite/text-to-image", "seedream candidate: v5 lite"],
+  ["bytedance/seedream/v5.5/text-to-image",           "seedream candidate: v5.5"],
   ["fal-ai/nano-banana-2",                            "nano-banana-2 image"],
 ];
 
