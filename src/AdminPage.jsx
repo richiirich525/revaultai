@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import FestivalsAdminSection from "./FestivalsAdminSection.jsx";
 import MuxSecuritySection from "./MuxSecuritySection.jsx";
 import { supabase } from "./lib/supabase.js";
@@ -28,6 +28,43 @@ const CHECKS = [
   ["verify-models", "Model ids",
    "Does every fal model id this codebase references still resolve?"],
 ];
+
+/*
+  ListFilter — the same search box above every long list on this page.
+
+  Both lists here grew past the point where scrolling was a reasonable way to
+  reach anything: one holds every creator who has ever signed up, the other
+  every film that has ever been approved. Neither is read top to bottom. They
+  are used to find one row.
+
+  So the lists are short by default and the box is how you reach the rest. The
+  line underneath always says how many rows are being shown out of how many
+  match, because a list that quietly shows you part of itself is what caused
+  the counter bug above.
+*/
+function ListFilter({ value, onChange, placeholder, showing, matching, note, children }) {
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          style={{
+            flex: "1 1 260px", minWidth: 0, background: "var(--bg2)", color: "var(--text)",
+            border: "1px solid var(--border)", borderRadius: 4, padding: "9px 12px",
+            fontFamily: "'DM Mono', monospace", fontSize: 12,
+          }}
+        />
+        {children}
+      </div>
+      <div style={{ color: "var(--muted)", fontSize: 11, fontFamily: "'DM Mono', monospace", marginTop: 8, lineHeight: 1.6 }}>
+        showing {showing} of {matching}
+        {note ? <span> &middot; {note}</span> : null}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminPage({ creations, setCreations, notify }) {
   const [checking, setChecking] = useState(null);
@@ -272,6 +309,47 @@ export default function AdminPage({ creations, setCreations, notify }) {
     track(wasSpotlit ? "spotlight_removed" : "spotlight_added", { creation_id: id });
   }
   const eligible = creations.filter((c) => c._fromDb && c.premium_status !== "Pending" && c.premium_status !== "Rejected");
+
+  /*
+    What each long list shows before you type anything.
+
+    Creators defaults to the trusted ones, because that is what the section is
+    for: seeing who skips review, and adding somebody to them. Everyone else is
+    a search away rather than a scroll away.
+
+    Spotlight keeps the active three pinned at the top wherever they fall in
+    the ordering, then shows a page of candidates. Losing sight of what is
+    currently live while hunting for its replacement was the thing that made
+    that list tiring.
+  */
+  const CREATORS_SHOWN = 60;
+  const SPOTLIGHT_SHOWN = 25;
+
+  const [creatorQuery, setCreatorQuery] = useState("");
+  const [showEveryCreator, setShowEveryCreator] = useState(false);
+  const [spotQuery, setSpotQuery] = useState("");
+
+  const creatorView = useMemo(() => {
+    const q = creatorQuery.trim().toLowerCase();
+    const matching = q
+      ? creators.filter((c) =>
+          (c.username ?? "").toLowerCase().includes(q) ||
+          (c.display_name ?? "").toLowerCase().includes(q))
+      : showEveryCreator ? creators : creators.filter((c) => c.auto_approve);
+    return { rows: matching.slice(0, CREATORS_SHOWN), matching: matching.length };
+  }, [creators, creatorQuery, showEveryCreator]);
+
+  const spotView = useMemo(() => {
+    const q = spotQuery.trim().toLowerCase();
+    const matching = q
+      ? eligible.filter((c) =>
+          (c.title ?? "").toLowerCase().includes(q) ||
+          (c.creator?.display_name ?? "").toLowerCase().includes(q))
+      : eligible;
+    const on = matching.filter((c) => c.spotlight);
+    const off = matching.filter((c) => !c.spotlight);
+    return { rows: [...on, ...off.slice(0, SPOTLIGHT_SHOWN)], matching: matching.length };
+  }, [eligible, spotQuery]);
   // --- Trusted creators --------------------------------------------------
   // auto_approve lets a creator's premium submissions go live instead of
   // queueing for review. Written through a server route on purpose: RLS only
@@ -321,15 +399,49 @@ export default function AdminPage({ creations, setCreations, notify }) {
     setGranting(null);
   }
 
+  /*
+    THE COUNTER THAT STOPPED AT 1000, fixed 2026-12-12.
+
+    This read had no limit, and the Supabase client caps a select at 1000 rows
+    unless you ask for more. So the array stopped growing the day the thousandth
+    creator signed up, and the line underneath, which counted that array, has
+    read 1000 ever since. It would have gone on reading 1000 forever.
+
+    Two reads now. The count comes from the database with head: true, which
+    transfers no rows at all and is therefore always true no matter how large
+    this gets. The rows come separately, with the limit stated out loud rather
+    than inherited from a default nobody can see.
+  */
+  const [creatorTotal, setCreatorTotal] = useState(null);
+  const [creatorsCapped, setCreatorsCapped] = useState(false);
+
   useEffect(() => {
     let alive = true;
     (async () => {
+      const { count } = await supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .not("username", "is", null);
+      if (alive) setCreatorTotal(typeof count === "number" ? count : null);
+
+      /*
+        Still every row, because the search below runs in the browser and can
+        only find what it has. ROW_CAP is the point at which that stops being
+        reasonable and this needs to search server-side instead. Stated as a
+        number so the page can say when it has been hit, rather than silently
+        showing a truncated list as if it were the whole thing, which is the
+        exact fault being fixed here.
+      */
+      const ROW_CAP = 5000;
       const { data } = await supabase
         .from("profiles")
         .select("id, username, display_name, auto_approve, founding_creator, credits")
         .not("username", "is", null)
-        .order("username", { ascending: true });
-      if (alive) setCreators(data ?? []);
+        .order("username", { ascending: true })
+        .limit(ROW_CAP);
+      if (!alive) return;
+      setCreators(data ?? []);
+      setCreatorsCapped((data?.length ?? 0) >= ROW_CAP);
     })();
     return () => { alive = false; };
   }, []);
@@ -370,11 +482,39 @@ export default function AdminPage({ creations, setCreations, notify }) {
         </div>
         <div style={{ marginBottom: 64 }}>
           <div className="section-label">Trusted Creators</div>
-          <p style={{ color: "var(--muted)", fontSize: 11, marginBottom: 24, fontFamily: "'DM Mono', monospace", letterSpacing: "0.1em" }}>{creators.filter((c) => c.auto_approve).length}/{creators.length} skip the review queue</p>
-          {creators.length === 0 ? <div style={{ color: "var(--muted)", fontSize: 13, padding: "24px 0", fontFamily: "'DM Mono', monospace" }}>No creators yet.</div> : (
+          <p style={{ color: "var(--muted)", fontSize: 11, marginBottom: 20, fontFamily: "'DM Mono', monospace", letterSpacing: "0.1em" }}>
+            {creators.filter((c) => c.auto_approve).length}/{creatorTotal ?? creators.length} skip the review queue
+          </p>
+          <ListFilter
+            value={creatorQuery}
+            onChange={setCreatorQuery}
+            placeholder="Search every creator by name or handle"
+            showing={creatorView.rows.length}
+            matching={creatorView.matching}
+            note={
+              creatorQuery.trim()
+                ? (creatorView.matching > creatorView.rows.length ? "narrow the search to see the rest" : null)
+                : showEveryCreator
+                  ? (creatorView.matching > creatorView.rows.length ? "search to reach the rest" : null)
+                  : "trusted creators only"
+            }
+          >
+            {!creatorQuery.trim() && (
+              <button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setShowEveryCreator((v) => !v)}>
+                {showEveryCreator ? "Trusted only" : "Show everyone"}
+              </button>
+            )}
+          </ListFilter>
+          {creatorsCapped && (
+            <div style={{ color: "#F87171", fontSize: 11, fontFamily: "'DM Mono', monospace", marginBottom: 16, lineHeight: 1.6 }}>
+              This list hit its row cap, so the search below cannot see every creator.
+              It needs to search the database instead of the browser now.
+            </div>
+          )}
+          {creatorView.rows.length === 0 ? <div style={{ color: "var(--muted)", fontSize: 13, padding: "24px 0", fontFamily: "'DM Mono', monospace" }}>{creators.length === 0 ? "No creators yet." : "Nobody matches that."}</div> : (
             <table className="admin-table">
               <thead><tr><th>Creator</th><th>Handle</th><th>Credits</th><th>Premium submissions</th></tr></thead>
-              <tbody>{creators.map((c) => (
+              <tbody>{creatorView.rows.map((c) => (
                 <tr key={c.id}>
                   <td style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>
                     {c.display_name || c.username}
@@ -697,8 +837,16 @@ export default function AdminPage({ creations, setCreations, notify }) {
         </div>
         <div>
           <div className="section-label">Spotlight Control</div>
-          <p style={{ color: "var(--muted)", fontSize: 11, marginBottom: 24, fontFamily: "'DM Mono', monospace", letterSpacing: "0.1em" }}>{spotlightCount}/3 active</p>
-          <table className="admin-table"><thead><tr><th>Title</th><th>Creator</th><th>Type</th><th>Spotlight</th></tr></thead><tbody>{eligible.map((c) => (<tr key={c.id}><td style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>{c.title}</td><td style={{ color: "var(--muted)" }}>{c.creator.display_name}</td><td>{c.is_premium ? <Badge type="Premium" /> : <Badge type="Open" />}</td><td><div className={"spotlight-toggle" + (c.spotlight ? " active" : "")} onClick={() => toggleSpotlight(c.id)}><div className="spotlight-dot" />{c.spotlight ? "In Spotlight" : "Add to Spotlight"}</div></td></tr>))}</tbody></table>
+          <p style={{ color: "var(--muted)", fontSize: 11, marginBottom: 20, fontFamily: "'DM Mono', monospace", letterSpacing: "0.1em" }}>{spotlightCount}/3 active</p>
+          <ListFilter
+            value={spotQuery}
+            onChange={setSpotQuery}
+            placeholder="Search films by title or creator"
+            showing={spotView.rows.length}
+            matching={spotView.matching}
+            note={spotView.matching > spotView.rows.length ? "the active three are always shown first" : null}
+          />
+          <table className="admin-table"><thead><tr><th>Title</th><th>Creator</th><th>Type</th><th>Spotlight</th></tr></thead><tbody>{spotView.rows.map((c) => (<tr key={c.id}><td style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>{c.title}</td><td style={{ color: "var(--muted)" }}>{c.creator.display_name}</td><td>{c.is_premium ? <Badge type="Premium" /> : <Badge type="Open" />}</td><td><div className={"spotlight-toggle" + (c.spotlight ? " active" : "")} onClick={() => toggleSpotlight(c.id)}><div className="spotlight-dot" />{c.spotlight ? "In Spotlight" : "Add to Spotlight"}</div></td></tr>))}</tbody></table>
         </div>
       </section>
     </div>
