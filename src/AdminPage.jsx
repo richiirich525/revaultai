@@ -310,6 +310,12 @@ export default function AdminPage({ creations, setCreations, notify }) {
   }
   const eligible = creations.filter((c) => c._fromDb && c.premium_status !== "Pending" && c.premium_status !== "Rejected");
 
+  // --- Trusted creators --------------------------------------------------
+  // auto_approve lets a creator's premium submissions go live instead of
+  // queueing for review. Written through a server route on purpose: RLS only
+  // lets somebody write their own profile row, which is how it should stay.
+  const [creators, setCreators] = useState([]);
+
   /*
     What each long list shows before you type anything.
 
@@ -350,11 +356,6 @@ export default function AdminPage({ creations, setCreations, notify }) {
     const off = matching.filter((c) => !c.spotlight);
     return { rows: [...on, ...off.slice(0, SPOTLIGHT_SHOWN)], matching: matching.length };
   }, [eligible, spotQuery]);
-  // --- Trusted creators --------------------------------------------------
-  // auto_approve lets a creator's premium submissions go live instead of
-  // queueing for review. Written through a server route on purpose: RLS only
-  // lets somebody write their own profile row, which is how it should stay.
-  const [creators, setCreators] = useState([]);
   const [trustBusy, setTrustBusy] = useState(null);
   const [granting, setGranting] = useState(null);
 
