@@ -212,6 +212,37 @@ export default function AdminPage({ creations, setCreations, notify }) {
     setExtractBusy(false);
   }
 
+  /*
+    The Marble rescue. Deliberately not in CHECKS, which promises above it
+    that nothing is charged and nothing is changed: this writes files to R2.
+    Mixing an action into a list labelled read-only would make that sentence
+    a lie the first time somebody pressed it.
+
+    It is a POST and it can take a while, since it downloads every asset of
+    every world and uploads each one again.
+  */
+  const [rescuing, setRescuing] = useState(false);
+  const [rescueResult, setRescueResult] = useState(null);
+
+  async function runRescue() {
+    setRescuing(true);
+    setRescueResult(null);
+    try {
+      const token = await getSessionToken();
+      const res = await fetch("/api/rescue-sets", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+      });
+      const body = await res.json().catch(() => ({}));
+      setRescueResult(res.ok
+        ? { ok: (body.failures ?? 0) === 0, body }
+        : { ok: false, body: { error: body.error || "The rescue could not run." } });
+    } catch (err) {
+      setRescueResult({ ok: false, body: { error: err.message } });
+    }
+    setRescuing(false);
+  }
+
   async function runCheck(route) {
     setChecking(route);
     try {
@@ -806,6 +837,49 @@ export default function AdminPage({ creations, setCreations, notify }) {
         </div>
 
         <div style={{ marginBottom: 64 }}>
+          {/*
+            Above Checks because it has a date on it, and below nothing else
+            because it stops mattering the moment it has been run once.
+          */}
+          <div style={{ marginBottom: 64 }}>
+            <div className="section-label">Save the Marble sets</div>
+            <p style={{ color: "var(--muted)", fontSize: 11, marginBottom: 20, fontFamily: "'DM Mono', monospace", letterSpacing: "0.1em", lineHeight: 1.7 }}>
+              Writes every generated set to R2. World Labs switches the Marble API off on
+              January 8, and these files cannot be located after that, so this needs running once before then.
+            </p>
+            <div style={{ borderTop: "1px solid var(--border)", padding: "20px 0", display: "flex", justifyContent: "space-between", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
+              <div style={{ flex: 1, minWidth: 260 }}>
+                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "var(--muted)", lineHeight: 1.7 }}>
+                  Safe to run twice. It spends no credits and changes no row, and the viewer
+                  prefers the saved copy once one exists.
+                </div>
+                {rescueResult && (
+                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, lineHeight: 1.75, marginTop: 10, color: rescueResult.ok ? "#4ADE80" : "#E5B769" }}>
+                    {rescueResult.body.error
+                      ? rescueResult.body.error
+                      : `${rescueResult.body.files_saved} files saved across ${rescueResult.body.sets} sets, ${rescueResult.body.failures} failures.`}
+                    {Array.isArray(rescueResult.body.report) && rescueResult.body.report.map((r) => (
+                      <div key={r.id} style={{ color: "var(--muted)", marginTop: 6 }}>
+                        {r.name || r.id}: {r.saved.length ? r.saved.join(", ") : "nothing saved"}
+                        {r.missing.length ? ` · missing: ${r.missing.join(", ")}` : ""}
+                        {r.failed.length ? ` · failed: ${r.failed.join(", ")}` : ""}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button
+                className="btn-ghost"
+                type="button"
+                onClick={runRescue}
+                disabled={rescuing}
+                style={{ opacity: rescuing ? 0.6 : 1, whiteSpace: "nowrap" }}
+              >
+                {rescuing ? "Saving..." : "Run"}
+              </button>
+            </div>
+          </div>
+
           <div className="section-label">Checks</div>
           <p style={{ color: "var(--muted)", fontSize: 11, marginBottom: 24, fontFamily: "'DM Mono', monospace", letterSpacing: "0.1em" }}>
             Read-only. Nothing is charged and nothing is changed.
