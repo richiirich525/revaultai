@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PARTNERS, PARTNER_LINK_PROPS, AFFILIATE_NOTE, partnerHref } from "./lib/partners.js";
+import { track } from "./lib/analytics.js";
 import { supabase } from "./lib/supabase.js";
 import { humanFailure } from "./lib/genErrors.js";
 import { buildScriptFromDialogue, costOf, plainPresets } from "./lib/voiceModels.js";
@@ -216,6 +218,32 @@ export default function RecordingStudioPage({ user, activeProject, notify, onSig
           Hear the scene read in your characters&apos; own voices before you generate a frame of it.
           A voice set on a character in the Vault is used every time they speak, the same way their
           locked description is — so they sound like themselves from scene to scene.
+        </p>
+
+        {/*
+          The second placement, and the gap is real rather than invented:
+          this page generates voices and nothing on the site generates music
+          or effects, so a creator who finishes a read-through still has a
+          silent film. Naming a way to fill that is useful whether or not it
+          pays.
+
+          Its own sid, so the CJ report says which of the two placements
+          earned the click rather than giving one combined total. The note is
+          visible next to the link, which is what the privacy policy promises.
+        */}
+        <p style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, lineHeight: 1.8, color: "var(--muted)", margin: "0 0 28px", maxWidth: 560 }}>
+          Voices are made here. Music and sound effects are not, and nothing on RevaultAI makes them
+          yet. Anything you publish or sell needs tracks cleared for that, which a commercial
+          recording is not.{" "}
+          <a
+            href={partnerHref("epidemic-sound", "recording-studio")}
+            {...PARTNER_LINK_PROPS}
+            onClick={() => track("affiliate_link_clicked", { partner: "epidemic-sound", where: "recording-studio" })}
+            style={{ color: "var(--accent-text, var(--accent))" }}
+          >
+            {PARTNERS["epidemic-sound"].name} &#8599;
+          </a>{" "}
+          is what we use. {AFFILIATE_NOTE}
         </p>
 
         <div className="rec-label">The dialogue</div>

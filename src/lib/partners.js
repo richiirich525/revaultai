@@ -36,7 +36,28 @@ export const PARTNERS = {
 export const AFFILIATE_NOTE =
   "Affiliate link: if you subscribe, RevaultAI may earn a commission. It costs you nothing extra.";
 
-export const partnerHref = (key) => PARTNERS[key]?.href ?? null;
+/*
+  WHERE THE CLICK CAME FROM.
+
+  CJ takes one SubID per link, in a parameter called sid, up to 64 ASCII
+  characters, and reports it against the commission. Without it every click
+  lands in the same undifferentiated total and there is no way to learn which
+  placement is worth keeping.
+
+  So every link carries the page it sits on. Keep these short and stable:
+  changing one does not rename the history, it starts a new line in the
+  report and orphans the old one.
+
+  Anything unexpected is stripped rather than escaped, because a sid is a
+  label we write, not user input, and a short readable label is worth more in
+  a report than a faithfully encoded one.
+*/
+export function partnerHref(key, sid) {
+  const href = PARTNERS[key]?.href ?? null;
+  if (!href || !sid) return href;
+  const clean = String(sid).toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 64);
+  return `${href}?sid=${clean}`;
+}
 
 /*
   The rel every paid outbound link carries, ours and the creators' alike. One

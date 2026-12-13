@@ -6,7 +6,7 @@ import FinishCut from "./FinishCut.jsx";
 import CutPreview from "./CutPreview.jsx";
 import FinishExport from "./FinishExport.jsx";
 import FinishRender from "./FinishRender.jsx";
-import { PARTNERS, PARTNER_LINK_PROPS, AFFILIATE_NOTE } from "./lib/partners.js";
+import { PARTNERS, PARTNER_LINK_PROPS, AFFILIATE_NOTE, partnerHref } from "./lib/partners.js";
 
 /*
   FinishPage — RevaultAI (pass 1: choose and analyze)
@@ -377,7 +377,7 @@ export default function FinishPage({ user, activeProject, setPage, notify, onSig
                 than better shots. Music for a film you publish has to be cleared for
                 it, which a commercial recording is not.{" "}
                 <a
-                  href={PARTNERS["epidemic-sound"].href}
+                  href={partnerHref("epidemic-sound", "finish")}
                   {...PARTNER_LINK_PROPS}
                   onClick={() => track("affiliate_link_clicked", { partner: "epidemic-sound", where: "finish" })}
                   style={{ color: "var(--accent-text, var(--accent))" }}

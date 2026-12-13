@@ -1,4 +1,4 @@
-import { PARTNERS, AFFILIATE_NOTE } from "../lib/partners.js";
+import { AFFILIATE_NOTE, partnerHref } from "../lib/partners.js";
 
 // src/blog/posts.js — blog content lives here as plain data.
 // To publish a new post: add an object to POSTS (newest first), push. The
@@ -239,7 +239,7 @@ export const POSTS = [
 
 <p>What you need is music cleared for synchronization. In practice that means a subscription library, something genuinely in the public domain, or a piece you commissioned.</p>
 
-<p>For a short film a subscription library is almost always the right answer, because one fee covers everything you publish while it is live, and you are not negotiating per track for a film that might make nothing. We use <a href="${PARTNERS['epidemic-sound'].href}" target="_blank" rel="noopener noreferrer nofollow sponsored">Epidemic Sound</a> and recommend it: the catalog is large enough that you can audition several directions for one scene, the license covers the places films actually get published, and the sound effects library matters as much as the music, which brings us to the next part.</p>
+<p>For a short film a subscription library is almost always the right answer, because one fee covers everything you publish while it is live, and you are not negotiating per track for a film that might make nothing. We use <a href="${partnerHref('epidemic-sound', 'blog-scoring')}" target="_blank" rel="noopener noreferrer nofollow sponsored">Epidemic Sound</a> and recommend it: the catalog is large enough that you can audition several directions for one scene, the license covers the places films actually get published, and the sound effects library matters as much as the music, which brings us to the next part.</p>
 
 <p style="font-size:0.85em;opacity:0.7">${AFFILIATE_NOTE}</p>
 
