@@ -75,14 +75,7 @@ const ENDPOINTS = [
   ["fal-ai/veo3.1/fast/text-to-video",                "veo-3.1 retired suffix, expected to 404"],
   ["fal-ai/veo3.1/fast/image-to-video",               "veo-3.1 imageFalId"],
   ["fal-ai/veo3.1/fast/reference-to-video",           "veo-3.1 reference"],
-  ["fal-ai/bytedance/seedream/v5/text-to-image",      "seedream-5.0 image (IN USE, confirmed broken 2026-12-09)"],
-  /*
-    Candidates for the replacement, listed here so the next run proves which
-    of them fal actually serves before anything points production at one.
-    Neither is called by any code yet.
-  */
-  ["fal-ai/bytedance/seedream/v5/lite/text-to-image", "seedream candidate: v5 lite"],
-  ["bytedance/seedream/v5.5/text-to-image",           "seedream candidate: v5.5"],
+  ["bytedance/seedream/v5.5/text-to-image",           "seedream-5.0 image"],
   ["fal-ai/nano-banana-2",                            "nano-banana-2 image"],
 ];
 
@@ -105,6 +98,22 @@ const ENDPOINTS = [
 const CANDIDATES = [
   ["kling/v4/reference-to-video",   "Kling 4.0 reference-to-video"],
   ["kling/v4/video-to-video/edit",  "Kling 4.0 edit"],
+  /*
+    Two ids known to be dead, asked about rather than asserted. ENDPOINTS is
+    the alarm list: anything in it that 404s is a fault, and putting a
+    known-dead id there would print "Wrong ids" on every single run until the
+    line meant nothing. That is how the retired Veo suffix sat next to a
+    genuinely broken Seedream id looking identical, which is most of why the
+    Seedream one went unfixed for weeks.
+
+    Here they are questions. Both failed on 2026-12-09 and 2026-12-13: v5 is
+    what the image panel pointed at, and v5/lite is the replacement a
+    research report recommended, which fal does not serve either. If either
+    ever starts answering, this says so, and that is worth knowing rather
+    than worth alarming about.
+  */
+  ["fal-ai/bytedance/seedream/v5/text-to-image",      "Seedream v5, retired"],
+  ["fal-ai/bytedance/seedream/v5/lite/text-to-image", "Seedream v5 lite, never served"],
 ];
 
 /*

@@ -15,10 +15,29 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-// VERIFY both falId values in the fal playground before deploying.
+/*
+  THE ID THAT WAS DEAD FOR WEEKS, fixed 2026-12-13.
+
+  This pointed at fal-ai/bytedance/seedream/v5/text-to-image, which fal does
+  not serve. Seedream is the model the image panel opens with, so every
+  creator who pressed generate there got a 404 and nothing on the site said
+  why. The comment above this block used to read "VERIFY both falId values in
+  the fal playground before deploying", which is what a note instead of a
+  check looks like a month later.
+
+  The admin Model ids run named it on 2026-12-09 and again on 2026-12-13.
+  Both v5 and v5/lite are gone; bytedance/seedream/v5.5/text-to-image answers
+  at $0.03 an image. Note it has no fal-ai/ prefix, unlike the dead one.
+
+  At 1 credit, which is $0.064 at the Studio rate, that is 2.1x cost.
+
+  api/verify-models.js checks this id on every run now, so the next time a
+  provider retires something underneath us it is a line in a report rather
+  than a silent 404.
+*/
 const IMAGE_MODELS = {
   "seedream-5.0": {
-    falId: "fal-ai/bytedance/seedream/v5/text-to-image",
+    falId: "bytedance/seedream/v5.5/text-to-image",
     credits: 1,
   },
   "nano-banana-2": {
