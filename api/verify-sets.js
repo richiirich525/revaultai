@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "./_requireAdmin.js";
 import { r2KeyFor } from "./rescue-sets.js";
 
 /*
@@ -35,19 +36,11 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
-  .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-
 const KIND_NAMES = ["full", "500k", "100k", "collider", "pano", "thumb"];
 
 export default async function handler(req, res) {
   try {
-    const token = (req.headers.authorization || "").replace("Bearer ", "");
-    const { data: { user } } = await supabase.auth.getUser(token);
-    if (!user) return res.status(401).json({ error: "Not signed in" });
-    if (!ADMIN_EMAILS.includes((user.email ?? "").toLowerCase())) {
-      return res.status(403).json({ error: "Not authorized" });
-    }
+    if (!(await requireAdmin(req, res, supabase))) return;
 
     const base = (process.env.R2_PUBLIC_URL ?? "").replace(/\/$/, "");
     if (!base) {
