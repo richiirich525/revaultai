@@ -16,9 +16,9 @@ export default function BecomeCreatorPage({ setPage, user, onSignInClick }) {
   const steps = [
     ["01", "Create your account", "Sign up and verify your email to get started."],
     ["02", "Complete your creator profile", "Add your display name, username, bio, and avatar. Profiles with complete information receive priority in curation."],
-    ["03", "Upload your first creation", "Submit your video directly from the Submit page. Uploads go straight to our secure vault."],
-    ["04", "Choose Open or Premium", "Open creations are free for everyone. Premium creations lock the full prompt behind a purchase."],
-    ["05", "Open goes live, Premium is reviewed", "Open creations appear in Explore the moment you submit them. Premium creations are reviewed by the RevaultAI team first, usually within 48 hours, and appear once approved."],
+    ["03", "Add your first creation", "Upload a film from the Submit page, or paste a YouTube or Vimeo link to bring across one that already lives on your own channel. Uploads go to our secure vault; a linked film stays on your channel and plays from there, so nothing is duplicated and any change you make carries over."],
+    ["04", "Choose Open or Premium", "Open creations are free for everyone. Premium creations lock the full prompt behind a purchase. Linked films are always Open — upload the file instead if you want the option to sell."],
+    ["05", "Open goes live, Premium is reviewed", "Uploaded Open creations appear in Explore the moment you submit them. Premium creations, and any film you bring across by link, are reviewed by the RevaultAI team first, usually within 48 hours, and appear once approved."],
     ["06", "Grow your audience", "Your films are discoverable in Explore. Build your following and earn Spotlight placement."],
   ];
   const encouraged = ["Original work", "Complete and detailed prompts", "Strong visual presentation", "Cinematic storytelling", "Experimental creativity"];
