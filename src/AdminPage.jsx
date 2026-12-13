@@ -27,6 +27,8 @@ const CHECKS = [
    "Do the packs we advertise match what the server grants and what Stripe charges?"],
   ["verify-models", "Model ids",
    "Does every fal model id this codebase references still resolve?"],
+  ["verify-sets", "Saved sets",
+   "Can the rescued Marble files actually be read back from R2? Writing them and serving them are different things, and until January 8 a broken one looks fine."],
 ];
 
 /*
