@@ -510,8 +510,28 @@ export default function AdminPage({ creations, setCreations, notify }) {
         <FestivalsAdminSection notify={notify} />
         <div style={{ marginBottom: 64 }}>
           <div className="section-label">Pending Review</div>
+          {/*
+            Watch opens /film/<id> in a new tab.
+
+            This queue used to show a title, a creator and a category, and
+            then asked for a verdict. There was no way to watch the film from
+            here, which meant every approval was made on a title alone, and
+            every rejection sent the creator a written reason for a film
+            nobody had seen. For a site whose whole promise is that someone
+            curated this, that is the wrong place to be saving a click.
+
+            It links to the real detail page rather than embedding a player
+            here, for two reasons. The page already handles every case this
+            table would have to duplicate: Vimeo, YouTube, raw video, and Mux
+            both signed and unsigned, where signed playback needs a token
+            fetched per film. And it shows the film the way a visitor will
+            see it, which is the question actually being answered.
+
+            A new tab, not a navigation, so the queue and a half-typed
+            rejection note are still here when the tab is closed.
+          */}
           {pending.length === 0 ? <div style={{ color: "var(--muted)", fontSize: 13, padding: "24px 0", fontFamily: "'DM Mono', monospace" }}>No pending submissions.</div> : (
-            <table className="admin-table"><thead><tr><th>Title</th><th>Creator</th><th>Category</th><th>Actions</th></tr></thead><tbody>{pending.map((c) => (<tr key={c.id}><td style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>{c.title}</td><td style={{ color: "var(--muted)" }}>{c.creator.display_name}</td><td style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11 }}>{c.category}</td><td>{rejecting === c.id ? (<div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 280 }}><textarea value={rejectNote[c.id] ?? ""} onChange={(e) => setRejectNote((prev) => ({ ...prev, [c.id]: e.target.value }))} maxLength={1000} rows={3} autoFocus placeholder="Why not this one? The creator gets this word for word." style={{ width: "100%", background: "var(--bg2)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4, padding: 8, fontFamily: "'DM Mono', monospace", fontSize: 11, lineHeight: 1.6, resize: "vertical" }} /><div style={{ display: "flex", gap: 8 }}><button className="btn-reject" onClick={() => reject(c.id)}>Send rejection</button><button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setRejecting(null)}>Cancel</button></div></div>) : (<><button className="btn-approve" onClick={() => approve(c.id)}>Approve</button><button className="btn-reject" onClick={() => setRejecting(c.id)}>Reject</button></>)}</td></tr>))}</tbody></table>
+            <table className="admin-table"><thead><tr><th>Title</th><th>Creator</th><th>Category</th><th>Actions</th></tr></thead><tbody>{pending.map((c) => (<tr key={c.id}><td style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18 }}>{c.title}</td><td style={{ color: "var(--muted)" }}>{c.creator.display_name}</td><td style={{ color: "var(--muted)", fontFamily: "'DM Mono', monospace", fontSize: 11 }}>{c.category}</td><td>{rejecting === c.id ? (<div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 280 }}><textarea value={rejectNote[c.id] ?? ""} onChange={(e) => setRejectNote((prev) => ({ ...prev, [c.id]: e.target.value }))} maxLength={1000} rows={3} autoFocus placeholder="Why not this one? The creator gets this word for word." style={{ width: "100%", background: "var(--bg2)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4, padding: 8, fontFamily: "'DM Mono', monospace", fontSize: 11, lineHeight: 1.6, resize: "vertical" }} /><div style={{ display: "flex", gap: 8 }}><button className="btn-reject" onClick={() => reject(c.id)}>Send rejection</button><button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setRejecting(null)}>Cancel</button></div></div>) : (<><a className="btn-ghost" href={`/film/${c.id}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", marginRight: 4 }}>&#9654; Watch</a><button className="btn-approve" onClick={() => approve(c.id)}>Approve</button><button className="btn-reject" onClick={() => setRejecting(c.id)}>Reject</button></>)}</td></tr>))}</tbody></table>
           )}
         </div>
         <div style={{ marginBottom: 64 }}>
