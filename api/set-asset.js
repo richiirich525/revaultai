@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
 import { Readable } from "stream";
+import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { r2KeyFor } from "./rescue-sets.js";
 
 /*
   set-asset — RevaultAI
@@ -11,6 +13,33 @@ import { Readable } from "stream";
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const MARBLE = "https://api.worldlabs.ai/marble/v1";
+
+/*
+  The bucket is PRIVATE. This is the third time this codebase has had to
+  learn that: check-fal.mjs records the first two, where generate-video.js
+  handed fal a stored R2 link and fal got a 403.
+
+  R2_PUBLIC_URL is a carrier form. It records where an object lives, and it
+  is not a URL anyone can fetch. The first version of this file fetched it
+  directly and treated any failure as "no saved copy yet, fall back to
+  Marble", so all 36 rescued files answered 401 and the fallback hid it
+  perfectly. The Saved sets check is what found it.
+
+  Reading through the S3 client with credentials is the fix, and it needs no
+  presigning because this route already proxies the bytes itself.
+*/
+function setsR2() {
+  const accountId = process.env.R2_ACCOUNT_ID;
+  if (!accountId || !process.env.R2_BUCKET_NAME) return null;
+  return new S3Client({
+    region: "auto",
+    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    credentials: {
+      accessKeyId: process.env.R2_ACCESS_KEY_ID,
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    },
+  });
+}
 const SECRET = () => process.env.SET_ASSET_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
 const KINDS = {
@@ -59,22 +88,27 @@ export default async function handler(req, res) {
       which also means the fallback quietly stops being used rather than
       needing to be removed on a particular morning.
     */
-    const base = (process.env.R2_PUBLIC_URL ?? "").replace(/\/$/, "");
-    if (base) {
-      const copy = `${base}/sets/${encodeURIComponent(id)}/${k}`;
-      const head = await fetch(copy, { method: "HEAD" }).catch(() => null);
-      if (head?.ok) {
-        if (req.method === "HEAD") {
-          res.setHeader("Content-Type", head.headers.get("content-type") || kind.type);
-          return res.status(200).end();
-        }
-        const saved = await fetch(copy);
-        if (saved.ok && saved.body) {
-          res.setHeader("Content-Type", saved.headers.get("content-type") || kind.type);
-          const savedLen = saved.headers.get("content-length");
-          if (savedLen) res.setHeader("Content-Length", savedLen);
-          res.setHeader("Cache-Control", "private, max-age=3600");
-          return Readable.fromWeb(saved.body).pipe(res);
+    const s3 = setsR2();
+    if (s3) {
+      const Key = r2KeyFor(id, k);
+      try {
+        const saved = await s3.send(new GetObjectCommand({
+          Bucket: process.env.R2_BUCKET_NAME, Key,
+        }));
+        res.setHeader("Content-Type", saved.ContentType || kind.type);
+        if (saved.ContentLength) res.setHeader("Content-Length", String(saved.ContentLength));
+        res.setHeader("Cache-Control", "private, max-age=3600");
+        if (req.method === "HEAD") return res.status(200).end();
+        return saved.Body.pipe(res);
+      } catch (err) {
+        /*
+          NoSuchKey is the ordinary case before a set has been rescued, so it
+          falls through to Marble quietly. Anything else is a real fault and
+          is logged, because the whole reason this bug survived was a failure
+          that looked exactly like "not saved yet".
+        */
+        if (err?.name !== "NoSuchKey" && err?.$metadata?.httpStatusCode !== 404) {
+          console.error("set-asset: R2 read failed", Key, err?.name, err?.message);
         }
       }
     }

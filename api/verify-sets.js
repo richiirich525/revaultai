@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { S3Client, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { requireAdmin } from "./_requireAdmin.js";
 import { r2KeyFor } from "./rescue-sets.js";
 
@@ -42,8 +43,9 @@ export default async function handler(req, res) {
   try {
     if (!(await requireAdmin(req, res, supabase))) return;
 
-    const base = (process.env.R2_PUBLIC_URL ?? "").replace(/\/$/, "");
-    if (!base) {
+    const accountId = process.env.R2_ACCOUNT_ID;
+    const Bucket = process.env.R2_BUCKET_NAME;
+    if (!accountId || !Bucket) {
       /*
         Worth its own answer rather than a pile of failures. If this is unset
         then set-asset.js skips R2 entirely and serves every set from Marble,
@@ -51,12 +53,30 @@ export default async function handler(req, res) {
       */
       return res.status(200).json({
         checked: 0, problems: 1,
-        summary: "R2_PUBLIC_URL is not set here, so set-asset.js cannot " +
-                 "read the saved copies and is serving every set from Marble. " +
-                 "The rescue files exist but nothing can reach them.",
+        summary: "R2 is not configured here, so set-asset.js cannot read the " +
+                 "saved copies and is serving every set from Marble.",
         rows: [],
       });
     }
+
+    /*
+      Reads with credentials, exactly as set-asset.js does.
+
+      The first version of this check fetched R2_PUBLIC_URL over plain HTTP,
+      which is the same mistake the route itself was making, so it would have
+      agreed with the bug rather than catching it. It only caught anything
+      because the bucket answers 401 rather than pretending. A check has to
+      ask the question the real read path asks, or it is just a second
+      opinion from the same misunderstanding.
+    */
+    const s3 = new S3Client({
+      region: "auto",
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+      },
+    });
 
     const { data: sets, error } = await supabase
       .from("sets").select("id, name, status").eq("status", "ready");
@@ -72,21 +92,21 @@ export default async function handler(req, res) {
       const sizes = [];
       for (const kind of KIND_NAMES) {
         objects += 1;
-        const url = `${base}/${r2KeyFor(row.id, kind)}`;
         let head = null;
         try {
-          head = await fetch(url, { method: "HEAD" });
+          head = await s3.send(new HeadObjectCommand({
+            Bucket, Key: r2KeyFor(row.id, kind),
+          }));
         } catch (err) {
-          missing.push(`${kind} (${err.message})`);
+          missing.push(`${kind} (${err?.name || err.message})`);
           continue;
         }
-        if (!head.ok) { missing.push(`${kind} (HTTP ${head.status})`); continue; }
         /*
-          A 200 with nothing behind it is still nothing. A zero-byte object
-          would satisfy head.ok and fail the moment a viewer asked for it,
-          so the length is part of the question, not a detail.
+          An object that exists with nothing in it is still nothing: it would
+          satisfy the lookup and fail the moment a viewer asked for it, so
+          the length is part of the question, not a detail.
         */
-        const len = Number(head.headers.get("content-length") ?? 0);
+        const len = Number(head.ContentLength ?? 0);
         if (!len) { missing.push(`${kind} (empty)`); continue; }
         reachable += 1;
         sizes.push(`${kind} ${Math.round(len / 1024)} KB`);
