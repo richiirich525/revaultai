@@ -39,10 +39,41 @@ function number(label, path, pattern) {
   return Number(m[1]);
 }
 
+function flag(label, path, re) {
+  const src = readFileSync(new URL(path, import.meta.url), "utf8");
+  const m = src.match(re);
+  if (!m) {
+    problems.push(`could not find the grant flag in ${label}.`);
+    return null;
+  }
+  return m[1] === "true";
+}
+
 const granted = number("api/claim-welcome-credits.js", "../api/claim-welcome-credits.js",
   /^const WELCOME\s*=\s*(\d+)\s*;/m);
 const advertised = number("src/lib/genModels.js", "../src/lib/genModels.js",
   /^export const WELCOME_CREDITS\s*=\s*(\d+)\s*;/m);
+
+/*
+  The flags, checked the same way and for a sharper reason than the numbers.
+
+  If the server stops granting and the site keeps saying "60 free credits",
+  every new account is told it has been given something it has not been
+  given, and the first they learn otherwise is an empty balance. That is a
+  worse failure than the two numbers disagreeing, so it fails the build too.
+*/
+const serverOpen = flag("api/claim-welcome-credits.js", "../api/claim-welcome-credits.js",
+  /^const GRANT_OPEN\s*=\s*(true|false)\s*;/m);
+const siteOpen = flag("src/lib/genModels.js", "../src/lib/genModels.js",
+  /^export const WELCOME_GRANT_OPEN\s*=\s*(true|false)\s*;/m);
+
+if (serverOpen !== null && siteOpen !== null && serverOpen !== siteOpen) {
+  problems.push(
+    serverOpen
+      ? "the server grants welcome credits but the site advertises none, so nobody is told they exist."
+      : "the server grants NO welcome credits but the site still advertises them. Every new account is being promised credits that never arrive."
+  );
+}
 
 if (granted !== null && advertised !== null && granted !== advertised) {
   problems.push(
@@ -58,6 +89,9 @@ if (problems.length) {
 }
 
 console.log(
-  `check-welcome: the server grants ${granted} welcome credits and every page that ` +
-  `says a number says ${advertised}.`
+  serverOpen === false
+    ? `check-welcome: the welcome grant is PAUSED, and no page offers it. ` +
+      `${advertised} is the figure that returns when both flags go back to true.`
+    : `check-welcome: the server grants ${granted} welcome credits and every page that ` +
+      `says a number says ${advertised}.`
 );

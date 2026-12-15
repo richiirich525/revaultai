@@ -109,6 +109,25 @@ export function costOf(key, seconds) {
   credits and MiniMax 1080p's 3 a second, it is four five-second shots; swap
   the default to something dearer and the sentence corrects itself.
 */
+/*
+  PAUSED on 2026-12-15. Flip WELCOME_GRANT_OPEN back to true to resume, and
+  flip GRANT_OPEN in api/claim-welcome-credits.js in the same commit:
+  scripts/check-welcome.mjs fails the build if the two disagree.
+
+  Why it is off: the grant was costing $20-30 a day at fal and 29 accounts
+  had burned the full 60 credits without a single purchase, so it was buying
+  usage rather than customers. Nothing is clawed back; balances already
+  granted are untouched and still spend normally.
+
+  WELCOME_CREDITS stays 60 rather than dropping to 0 because it is the
+  advertised figure, not the switch, and the number to restore should not
+  have to be remembered. Every place that says it out loud is gated on the
+  flag below, so while this is false the site makes no offer at all. The
+  check exists because the one unacceptable state is advertising credits
+  that no longer arrive.
+*/
+export const WELCOME_GRANT_OPEN = false;
+
 export const WELCOME_CREDITS = 60;
 
 export function welcomeShots(seconds = 5) {

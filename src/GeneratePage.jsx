@@ -11,7 +11,7 @@ import { humanFailure } from "./lib/genErrors.js";
 import { startProgress, postJson, PROMPT_STAGES } from "./lib/slowTask.js";
 import { fetchProfile } from "./lib/profiles.js";
 import { getSessionToken } from "./lib/session.js";
-import { GEN_MODELS, DEFAULT_MODEL, welcomeShots, WELCOME_CREDITS, modelOf, snapDuration } from "./lib/genModels.js";
+import { GEN_MODELS, DEFAULT_MODEL, welcomeShots, WELCOME_CREDITS, WELCOME_GRANT_OPEN, modelOf, snapDuration } from "./lib/genModels.js";
 import { saveDraft, loadDraft } from "./lib/genDraft.js";
 import OutOfCredits from "./OutOfCredits.jsx";
 import { supabase } from "./lib/supabase.js";
@@ -752,7 +752,9 @@ export default function GeneratePage({ user, profile, notify, setPage, setGenSub
           */
           <div className="empty-state">
             <div className="empty-text" style={{ marginBottom: 18 }}>
-              {WELCOME_CREDITS} free credits when you open the generator. No card.
+              {WELCOME_GRANT_OPEN
+                ? `${WELCOME_CREDITS} free credits when you open the generator. No card.`
+                : "Create an account to start generating."}
             </div>
             <button className="btn-primary" onClick={() => openAuth?.("signup")}>
               Create free account

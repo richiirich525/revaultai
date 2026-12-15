@@ -57,9 +57,25 @@ import { welcomeHold } from "./_welcomeHold.js";
   the generator and was given nothing with no explanation.
 */
 
+/*
+  Paused 2026-12-15. See src/lib/genModels.js for why; this is the half that
+  actually spends money, so it returns before any read or write.
+  check-welcome.mjs fails the build if this and WELCOME_GRANT_OPEN disagree.
+*/
+const GRANT_OPEN = false;
+
 const WELCOME = 60;
 
 export default async function handler(req, res) {
+  if (!GRANT_OPEN) {
+    /*
+      Answered as an ordinary "nothing to grant" rather than an error: the
+      generator calls this on every open, and a new account with no grant is
+      now the normal case, not a fault.
+    */
+    return res.status(200).json({ granted: false, reason: "paused" });
+  }
+
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const supabase = createClient(

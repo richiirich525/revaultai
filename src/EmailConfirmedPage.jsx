@@ -1,4 +1,4 @@
-import { WELCOME_CREDITS } from "./lib/genModels.js";
+import { WELCOME_CREDITS, WELCOME_GRANT_OPEN } from "./lib/genModels.js";
 
 /*
   EmailConfirmedPage — RevaultAI
@@ -26,7 +26,7 @@ export default function EmailConfirmedPage({ setPage }) {
         </div>
         <div>
           <button className="btn-primary" onClick={() => setPage("generate")}>
-            Open the generator ({WELCOME_CREDITS} free credits)
+            Open the generator{WELCOME_GRANT_OPEN ? ` (${WELCOME_CREDITS} free credits)` : ""}
           </button>
         </div>
         <div style={{ marginTop: 16 }}>

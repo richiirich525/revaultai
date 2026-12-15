@@ -18,6 +18,8 @@
   and is still sitting there in March.
 */
 
+import { WELCOME_GRANT_OPEN } from "./lib/genModels.js";
+
 const NEW = [
   {
     date: "2026-12-09",
@@ -25,13 +27,6 @@ const NEW = [
     body: "Forty-five seconds in a single take with synchronized sound, which is longer than anything else on the generator. At 480p a full forty-five seconds costs 45 credits, so your free credits cover one finished piece rather than four short clips.",
     page: "generate",
     cta: "Try the model",
-  },
-  {
-    date: "2026-12-04",
-    title: "60 free credits",
-    body: "Open the generator and 60 credits are added to your account. That is four five-second shots at 1080p on the model the generator opens with, before you have entered a card or paid anything.",
-    page: "generate",
-    cta: "Start with them",
   },
   {
     date: "2026-11-25",
@@ -69,6 +64,23 @@ const NEW = [
     cta: "Film a day",
   },
 ];
+
+/*
+  The welcome-grant entry, added to NEW only while the grant is actually
+  open. The grant was paused on 2026-12-15, and a homepage still offering
+  60 free credits would be the site making a promise the server no longer
+  keeps. Kept here rather than deleted because this is a pause: when it
+  comes back, the copy should not have to be rewritten from memory.
+*/
+const WELCOME_NEW = {
+    date: "2026-12-04",
+    title: "60 free credits",
+    body: "Open the generator and 60 credits are added to your account. That is four five-second shots at 1080p on the model the generator opens with, before you have entered a card or paid anything.",
+    page: "generate",
+    cta: "Start with them",
+  };
+
+if (WELCOME_GRANT_OPEN) NEW.unshift(WELCOME_NEW);
 
 /* Written out rather than computed, so the month never renders in a locale
    that turns 2026-10-25 into something nobody asked for. */
